@@ -75,6 +75,30 @@ public enum GenuiLimits {
     public static let arrowLength: ClosedRange<Double> = 16...96
     public static let iconSize: ClosedRange<Double> = 8...96
     public static let iconName = 64
+    // Wave 3: blocks, chart, plot, entity-card and the social post previews.
+    public static let blocksRows = 14
+    public static let blocksCells = 16
+    public static let blockRowLabel = 128
+    public static let blockCellSub = 128
+    public static let chartPoints = 60
+    public static let chartPalette = 12
+    public static let chartDatumLabel = 128
+    public static let plotSeries = 8
+    public static let plotParams = 6
+    public static let plotExpression = 512
+    public static let entityMetadata = 24
+    public static let entityActions = 8
+    public static let entityLabel = 120
+    public static let entityActionName = 200
+    public static let socialName = 120
+    public static let socialHandle = 60
+    public static let socialHeadline = 220
+    public static let socialTimestamp = 80
+    public static let socialImages = 4
+    public static let xThreadPosts = 25
+    public static let xPostText = 10_000
+    public static let xPostLimit: ClosedRange<Double> = 1...25_000
+    public static let linkedInText = 6000
 }
 
 // MARK: - Conditions
@@ -227,6 +251,12 @@ public enum GenuiBody: Sendable, Equatable {
     case json(GenuiJSON)
     case diff(GenuiDiff)
     case fileTree(GenuiFileTree)
+    case blocks(GenuiBlocks)
+    case chart(GenuiChart)
+    case plot(GenuiPlot)
+    case entityCard(GenuiEntityCard)
+    case xPost(GenuiXPost)
+    case linkedInPost(GenuiLinkedInPost)
     /// A type this app has no view for yet: named where it would have been, so nothing goes missing in silence.
     case unsupported(type: String)
 }
@@ -630,6 +660,293 @@ public struct GenuiFileTree: Sendable, Equatable {
     public init(items: [Item]) { self.items = items }
 }
 
+// MARK: Wave 3 — display figures, charts and cards
+
+/// A figure of cells in rows: parts of a whole, rounds, lanes, bits (`blocks`).
+public struct GenuiBlocks: Sendable, Equatable {
+    public struct Cell: Sendable, Equatable {
+        public enum Tone: String, Sendable { case accent, success, warning, danger, muted }
+
+        public var text: String
+        public var tone: Tone?
+        public var color: String?
+        public var sub: String?
+
+        public init(text: String, tone: Tone? = nil, color: String? = nil, sub: String? = nil) {
+            self.text = text
+            self.tone = tone
+            self.color = color
+            self.sub = sub
+        }
+    }
+
+    public struct Row: Sendable, Equatable {
+        public enum Variant: String, Sendable { case fill, outline, plain }
+
+        public var label: String?
+        /// `nil` is a blank lane slot (a gap), written `null` in the block.
+        public var cells: [Cell?]
+        public var color: String?
+        public var variant: Variant?
+
+        public init(label: String? = nil, cells: [Cell?], color: String? = nil, variant: Variant? = nil) {
+            self.label = label
+            self.cells = cells
+            self.color = color
+            self.variant = variant
+        }
+    }
+
+    public var rows: [Row]
+    /// Fixes a shared lane count; without it each row divides its own width.
+    public var columns: Int?
+    public var title: String?
+    public var caption: String?
+
+    public init(rows: [Row], columns: Int? = nil, title: String? = nil, caption: String? = nil) {
+        self.rows = rows
+        self.columns = columns
+        self.title = title
+        self.caption = caption
+    }
+}
+
+/// A quick comparison of a few points: bars, a line or a share of a whole (`chart`).
+public struct GenuiChart: Sendable, Equatable {
+    public enum Kind: String, Sendable { case bars, line, donut }
+
+    public struct Datum: Sendable, Equatable {
+        public var label: String
+        public var value: Double
+        public var color: String?
+
+        public init(label: String, value: Double, color: String? = nil) {
+            self.label = label
+            self.value = value
+            self.color = color
+        }
+    }
+
+    public struct Series: Sendable, Equatable {
+        public var label: String
+        public var color: String?
+        public var data: [Datum]
+
+        public init(label: String, color: String? = nil, data: [Datum]) {
+            self.label = label
+            self.color = color
+            self.data = data
+        }
+    }
+
+    public var kind: Kind = .bars
+    public var data: [Datum]
+    public var series: [Series]?
+    public var horizontal = false
+    public var stacked = false
+    /// The id of an input that narrows the chart: no inputs are drawn yet, so it stays unread.
+    public var filter: String?
+    public var palette: [String]?
+
+    public init(kind: Kind = .bars, data: [Datum], series: [Series]? = nil, horizontal: Bool = false, stacked: Bool = false, filter: String? = nil, palette: [String]? = nil) {
+        self.kind = kind
+        self.data = data
+        self.series = series
+        self.horizontal = horizontal
+        self.stacked = stacked
+        self.filter = filter
+        self.palette = palette
+    }
+}
+
+/// Mathematical functions of x (`plot`): sampled from the plugin's safe expression grammar.
+public struct GenuiPlot: Sendable, Equatable {
+    public enum Kind: String, Sendable { case line, area, scatter }
+
+    public struct Param: Sendable, Equatable {
+        public var name: String
+        public var value: Double
+        public var min: Double?
+        public var max: Double?
+        public var step: Double?
+        public var animateTo: Double?
+        public var durationMs: Double?
+        public var loop = false
+
+        public init(name: String, value: Double, min: Double? = nil, max: Double? = nil, step: Double? = nil, animateTo: Double? = nil, durationMs: Double? = nil, loop: Bool = false) {
+            self.name = name
+            self.value = value
+            self.min = min
+            self.max = max
+            self.step = step
+            self.animateTo = animateTo
+            self.durationMs = durationMs
+            self.loop = loop
+        }
+    }
+
+    public struct Series: Sendable, Equatable {
+        public var expr: String
+        public var label: String?
+        public var color: String?
+        public var kind: Kind?
+        public var params: [Param]
+
+        public init(expr: String, label: String? = nil, color: String? = nil, kind: Kind? = nil, params: [Param] = []) {
+            self.expr = expr
+            self.label = label
+            self.color = color
+            self.kind = kind
+            self.params = params
+        }
+    }
+
+    public var series: [Series]
+    public var xMin: Double?
+    public var xMax: Double?
+    public var yMin: Double?
+    public var yMax: Double?
+    public var title: String?
+
+    public init(series: [Series], xMin: Double? = nil, xMax: Double? = nil, yMin: Double? = nil, yMax: Double? = nil, title: String? = nil) {
+        self.series = series
+        self.xMin = xMin
+        self.xMax = xMax
+        self.yMin = yMin
+        self.yMax = yMax
+        self.title = title
+    }
+}
+
+/// A person, a place or a product with its facts (`entity-card`). Its `actions` are kept for wave 4; the card
+/// itself is static, and its image URL is a placeholder until images can be shown without a remote fetch.
+public struct GenuiEntityCard: Sendable, Equatable {
+    public struct Fact: Sendable, Equatable {
+        public var label: String
+        public var value: String
+
+        public init(label: String, value: String) {
+            self.label = label
+            self.value = value
+        }
+    }
+
+    public struct Action: Sendable, Equatable {
+        public enum Tone: String, Sendable { case primary, danger, success, ghost }
+
+        public var label: String
+        public var action: String
+        public var tone: Tone?
+
+        public init(label: String, action: String, tone: Tone? = nil) {
+            self.label = label
+            self.action = action
+            self.tone = tone
+        }
+    }
+
+    public var name: String
+    public var image: String?
+    public var imageAlt: String?
+    public var description: String?
+    public var metadata: [Fact]
+    public var href: String?
+    public var sourceLabel: String?
+    public var actions: [Action]
+
+    public init(name: String, image: String? = nil, imageAlt: String? = nil, description: String? = nil, metadata: [Fact] = [], href: String? = nil, sourceLabel: String? = nil, actions: [Action] = []) {
+        self.name = name
+        self.image = image
+        self.imageAlt = imageAlt
+        self.description = description
+        self.metadata = metadata
+        self.href = href
+        self.sourceLabel = sourceLabel
+        self.actions = actions
+    }
+}
+
+/// The author of a social post preview.
+public struct GenuiSocialAuthor: Sendable, Equatable {
+    public var name: String
+    public var handle: String?
+    public var headline: String?
+    public var avatar: String?
+    public var verified: Bool
+
+    public init(name: String, handle: String? = nil, headline: String? = nil, avatar: String? = nil, verified: Bool = false) {
+        self.name = name
+        self.handle = handle
+        self.headline = headline
+        self.avatar = avatar
+        self.verified = verified
+    }
+}
+
+/// A draft post or thread for X, as it will look, with each post's count (`x-post`).
+public struct GenuiXPost: Sendable, Equatable {
+    public struct Quote: Sendable, Equatable {
+        public var text: String
+        public var name: String?
+        public var handle: String?
+
+        public init(text: String, name: String? = nil, handle: String? = nil) {
+            self.text = text
+            self.name = name
+            self.handle = handle
+        }
+    }
+
+    public struct Post: Sendable, Equatable {
+        public var text: String
+        /// Validated image URLs; never fetched by this library (drawn as placeholders).
+        public var images: [String]
+        public var quote: Quote?
+
+        public init(text: String, images: [String] = [], quote: Quote? = nil) {
+            self.text = text
+            self.images = images
+            self.quote = quote
+        }
+    }
+
+    public var author: GenuiSocialAuthor
+    public var posts: [Post]
+    public var timestamp: String?
+    /// The weighted-character limit a post is counted against (X's standard 280 unless set).
+    public var limit: Int?
+
+    public init(author: GenuiSocialAuthor, posts: [Post], timestamp: String? = nil, limit: Int? = nil) {
+        self.author = author
+        self.posts = posts
+        self.timestamp = timestamp
+        self.limit = limit
+    }
+
+    /// X's standard post limit in weighted characters.
+    public static let defaultLimit = 280
+}
+
+/// A draft post for LinkedIn, folded where the feed folds it (`linkedin-post`).
+public struct GenuiLinkedInPost: Sendable, Equatable {
+    public enum Device: String, Sendable { case desktop, mobile }
+
+    public var author: GenuiSocialAuthor
+    public var text: String
+    /// Validated image URLs; never fetched by this library (drawn as placeholders).
+    public var images: [String]
+    public var device: Device?
+    public var timestamp: String?
+
+    public init(author: GenuiSocialAuthor, text: String, images: [String] = [], device: Device? = nil, timestamp: String? = nil) {
+        self.author = author
+        self.text = text
+        self.images = images
+        self.device = device
+        self.timestamp = timestamp
+    }
+}
+
 // MARK: - Reading a block's fields
 
 /// A node's fields as written, with the schema's own strictness: a string is a string, a number is a finite number,
@@ -796,6 +1113,12 @@ public struct GenuiReader {
         case "json": body = Self.json(fields)
         case "diff": body = Self.diff(fields)
         case "file-tree": body = Self.fileTree(fields)
+        case "blocks": body = Self.blocks(fields)
+        case "chart": body = Self.chart(fields)
+        case "plot": body = Self.plot(fields)
+        case "entity-card": body = Self.entityCard(fields)
+        case "x-post": body = Self.xPost(fields)
+        case "linkedin-post": body = Self.linkedInPost(fields)
         default:
             // Anything else (`chart`, `mermaid`, a form control, a name nobody knows): named, not swallowed.
             body = .unsupported(type: String(type.prefix(40)))
@@ -1308,6 +1631,344 @@ public struct GenuiReader {
             out.append(item)
         }
         return out
+    }
+
+    // MARK: Wave 3 — figures, charts, cards
+
+    private static func blocks(_ f: GenuiFields) -> GenuiBody? {
+        // `items` and `data` are what models write for `rows`.
+        guard let raw = f.array("rows") ?? f.array("items") ?? f.array("data") else { return nil }
+        var rows: [GenuiBlocks.Row] = []
+        for entry in raw.prefix(GenuiLimits.blocksRows) {
+            guard case .object(let object) = entry else { continue }
+            let fields = GenuiFields(object)
+            guard let rawCells = fields.array("cells") else { continue }
+            var cells: [GenuiBlocks.Cell?] = []
+            for cell in rawCells.prefix(GenuiLimits.blocksCells) {
+                switch cell {
+                case .null:
+                    cells.append(nil)
+                case .string(let text):
+                    cells.append(GenuiBlocks.Cell(text: String(text.prefix(GenuiLimits.string))))
+                case .object(let holder):
+                    let cellFields = GenuiFields(holder)
+                    guard let text = cellFields.string("text") else { cells.append(nil); continue }
+                    cells.append(GenuiBlocks.Cell(
+                        text: text,
+                        tone: cellFields.choice("tone"),
+                        color: Self.color(cellFields.string("color")),
+                        sub: cellFields.string("sub", limit: GenuiLimits.blockCellSub)
+                    ))
+                default:
+                    cells.append(nil)
+                }
+            }
+            rows.append(GenuiBlocks.Row(
+                // `title` is what models write for a row's label.
+                label: fields.string("label", limit: GenuiLimits.blockRowLabel) ?? fields.string("title", limit: GenuiLimits.blockRowLabel),
+                cells: cells,
+                color: Self.color(fields.string("color")),
+                variant: fields.choice("variant")
+            ))
+        }
+        guard !rows.isEmpty else { return nil }
+        return .blocks(GenuiBlocks(
+            rows: rows,
+            columns: f.int("columns", 1...Double(GenuiLimits.blocksCells)),
+            title: f.string("title"),
+            caption: f.string("caption")
+        ))
+    }
+
+    private static func chart(_ f: GenuiFields) -> GenuiBody? {
+        let data = chartData(f.array("data"))
+        let series = chartSeries(f.array("series"))
+        guard data != nil || series != nil else { return nil }
+        let points = data ?? []
+        let list = series
+        // No drawable point at all is no chart: empty containers are dropped, as elsewhere.
+        let anySeries = list?.contains { !$0.data.isEmpty } ?? false
+        guard !points.isEmpty || anySeries else { return nil }
+        var chart = GenuiChart(kind: f.choice("kind") ?? .bars, data: points, series: list)
+        chart.horizontal = f.bool("horizontal") ?? false
+        chart.stacked = f.bool("stacked") ?? false
+        chart.filter = f.string("filter", limit: 64)
+        chart.palette = palette(f.array("palette"))
+        return .chart(chart)
+    }
+
+    /// Chart points: objects `{label, value, color?}` (never bare numbers), at most 60 per series.
+    private static func chartData(_ raw: [GenuiValue]?) -> [GenuiChart.Datum]? {
+        guard let raw else { return nil }
+        var out: [GenuiChart.Datum] = []
+        for entry in raw {
+            guard out.count < GenuiLimits.chartPoints else { break }
+            guard case .object(let object) = entry else { continue }
+            let fields = GenuiFields(object)
+            guard let label = fields.string("label", limit: GenuiLimits.chartDatumLabel),
+                  let value = fields.number("value", -1e12...1e12)
+            else { continue }
+            out.append(GenuiChart.Datum(label: label, value: value, color: Self.color(fields.string("color"))))
+        }
+        return out
+    }
+
+    /// Chart series: `{label, data}` entries, at most 8 series of 60 points.
+    private static func chartSeries(_ raw: [GenuiValue]?) -> [GenuiChart.Series]? {
+        guard let raw else { return nil }
+        var out: [GenuiChart.Series] = []
+        for entry in raw {
+            guard out.count < GenuiLimits.plotSeries else { break }
+            guard case .object(let object) = entry else { continue }
+            let fields = GenuiFields(object)
+            guard let label = fields.string("label", limit: GenuiLimits.chartDatumLabel),
+                  let data = chartData(fields.array("data"))
+            else { continue }
+            out.append(GenuiChart.Series(label: label, color: Self.color(fields.string("color")), data: data))
+        }
+        return out
+    }
+
+    /// An explicit chart palette: up to 12 valid colours; none valid is no palette.
+    private static func palette(_ raw: [GenuiValue]?) -> [String]? {
+        guard let raw else { return nil }
+        var out: [String] = []
+        // The plugin takes the first 12 entries, then keeps the ones that are colours.
+        for entry in raw.prefix(GenuiLimits.chartPalette) {
+            if let text = entry.stringValue, let valid = Self.color(text) { out.append(valid) }
+        }
+        return out.isEmpty ? nil : out
+    }
+
+    private static func plot(_ f: GenuiFields) -> GenuiBody? {
+        guard let rawSeries = f.array("series") else { return nil }
+        var series: [GenuiPlot.Series] = []
+        for entry in rawSeries {
+            guard series.count < GenuiLimits.plotSeries else { break }
+            guard case .object(let object) = entry else { continue }
+            let fields = GenuiFields(object)
+            guard let expr = fields.string("expr", limit: GenuiLimits.plotExpression) else { continue }
+            var params: [GenuiPlot.Param] = []
+            if let rawParams = fields.array("params") {
+                for entry in rawParams {
+                    guard params.count < GenuiLimits.plotParams else { break }
+                    guard case .object(let object) = entry else { continue }
+                    let fields = GenuiFields(object)
+                    guard let name = fields.string("name", limit: 64),
+                          let value = fields.number("value", -1e9...1e9)
+                    else { continue }
+                    params.append(GenuiPlot.Param(
+                        name: name,
+                        value: value,
+                        min: fields.number("min", -1e9...1e9),
+                        max: fields.number("max", -1e9...1e9),
+                        step: fields.number("step", 1e-9...1e9),
+                        animateTo: fields.number("animateTo", -1e9...1e9),
+                        durationMs: fields.number("durationMs", 1...120_000),
+                        loop: fields.bool("loop") ?? false
+                    ))
+                }
+            }
+            series.append(GenuiPlot.Series(
+                expr: expr,
+                label: fields.string("label", limit: 128),
+                color: Self.color(fields.string("color")),
+                kind: fields.choice("kind"),
+                params: params
+            ))
+        }
+        guard !series.isEmpty else { return nil }
+        return .plot(GenuiPlot(
+            series: series,
+            xMin: f.number("xMin", -1e6...1e6),
+            xMax: f.number("xMax", -1e6...1e6),
+            yMin: f.number("yMin", -1e9...1e9),
+            yMax: f.number("yMax", -1e9...1e9),
+            title: f.string("title")
+        ))
+    }
+
+    private static func entityCard(_ f: GenuiFields) -> GenuiBody? {
+        guard let name = f.string("name") else { return nil }
+        var metadata: [GenuiEntityCard.Fact] = []
+        if let raw = f.array("metadata") {
+            for entry in raw.prefix(GenuiLimits.entityMetadata) {
+                guard case .object(let object) = entry else { continue }
+                let fields = GenuiFields(object)
+                guard let label = fields.string("label", limit: GenuiLimits.entityLabel),
+                      let value = fields.string("value")
+                else { continue }
+                metadata.append(GenuiEntityCard.Fact(label: label, value: value))
+            }
+        }
+        var actions: [GenuiEntityCard.Action] = []
+        if let raw = f.array("actions") {
+            for entry in raw.prefix(GenuiLimits.entityActions) {
+                guard case .object(let object) = entry else { continue }
+                let fields = GenuiFields(object)
+                guard let label = fields.string("label", limit: GenuiLimits.entityLabel),
+                      let action = fields.string("action", limit: GenuiLimits.entityActionName)
+                else { continue }
+                actions.append(GenuiEntityCard.Action(label: label, action: action, tone: fields.choice("tone")))
+            }
+        }
+        return .entityCard(GenuiEntityCard(
+            name: name,
+            // Media URLs are read whole: one past the policy's length is no URL, not a clipped one.
+            image: mediaSrc(f.value("image")?.stringValue),
+            imageAlt: f.string("imageAlt"),
+            description: f.string("description"),
+            metadata: metadata,
+            href: linkTarget(f.value("href")?.stringValue),
+            sourceLabel: f.string("sourceLabel", limit: GenuiLimits.entityLabel),
+            actions: actions
+        ))
+    }
+
+    private static func socialAuthor(_ raw: GenuiValue?) -> GenuiSocialAuthor? {
+        // A bare string is a name only; `username`/`image`/`title` are model aliases for handle/avatar/headline.
+        switch raw {
+        case .string(let name)?:
+            let trimmed = String(name.prefix(GenuiLimits.socialName))
+            return GenuiSocialAuthor(name: trimmed)
+        case .object(let object)?:
+            let fields = GenuiFields(object)
+            guard let name = fields.string("name", limit: GenuiLimits.socialName) else { return nil }
+            let avatarValue: GenuiValue? = {
+                if let avatar = fields.value("avatar"), avatar != .null { return avatar }
+                return fields.value("image")
+            }()
+            let avatarRaw = avatarValue?.stringValue
+            return GenuiSocialAuthor(
+                name: name,
+                handle: fields.string("handle", limit: GenuiLimits.socialHandle) ?? fields.string("username", limit: GenuiLimits.socialHandle),
+                headline: fields.string("headline", limit: GenuiLimits.socialHeadline) ?? fields.string("title", limit: GenuiLimits.socialHeadline),
+                avatar: mediaSrc(avatarRaw),
+                verified: fields.bool("verified") ?? false
+            )
+        default:
+            return nil
+        }
+    }
+
+    /// Attached images: URL strings (or `{src}` records) under the media policy, at most four. Never fetched here.
+    private static func socialImages(_ raw: [GenuiValue]?) -> [String] {
+        guard let raw else { return [] }
+        var out: [String] = []
+        for entry in raw {
+            guard out.count < GenuiLimits.socialImages else { break }
+            let value: GenuiValue
+            switch entry {
+            case .object(let object):
+                if let src = object["src"] { value = src } else { continue }
+            default:
+                value = entry
+            }
+            if let text = value.stringValue, let valid = mediaSrc(text) { out.append(valid) }
+        }
+        return out
+    }
+
+    /// `author` when it holds a value, else the `user` alias a model reaches for.
+    private static func socialAuthorOf(_ f: GenuiFields) -> GenuiSocialAuthor? {
+        if let author = f.value("author"), author != .null { return socialAuthor(author) }
+        return socialAuthor(f.value("user"))
+    }
+
+    private static func xPost(_ f: GenuiFields) -> GenuiBody? {
+        guard let author = socialAuthorOf(f) else { return nil }
+        guard let rawPosts = f.array("posts") ?? f.array("tweets") ?? f.array("thread") else { return nil }
+        var posts: [GenuiXPost.Post] = []
+        for entry in rawPosts.prefix(GenuiLimits.xThreadPosts) {
+            let object: [String: GenuiValue]
+            switch entry {
+            case .string(let text):
+                object = ["text": .string(text)]
+            case .object(let value):
+                object = value
+            default:
+                continue
+            }
+            let fields = GenuiFields(object)
+            guard let text = fields.string("text", limit: GenuiLimits.xPostText)
+                ?? fields.string("content", limit: GenuiLimits.xPostText)
+                ?? fields.string("body", limit: GenuiLimits.xPostText)
+            else { continue }
+            let images = socialImages(fields.array("images") ?? fields.array("media"))
+            var quote: GenuiXPost.Quote?
+            if let rawQuote = fields.value("quote")?.objectValue {
+                let quoteFields = GenuiFields(rawQuote)
+                if let quoteText = quoteFields.string("text", limit: GenuiLimits.xPostText) ?? quoteFields.string("content", limit: GenuiLimits.xPostText) {
+                    quote = GenuiXPost.Quote(
+                        text: quoteText,
+                        name: quoteFields.string("name", limit: GenuiLimits.socialName),
+                        handle: quoteFields.string("handle", limit: GenuiLimits.socialHandle)
+                    )
+                }
+            }
+            posts.append(GenuiXPost.Post(text: text, images: images, quote: quote))
+        }
+        guard !posts.isEmpty else { return nil }
+        return .xPost(GenuiXPost(
+            author: author,
+            posts: posts,
+            timestamp: f.string("timestamp", limit: GenuiLimits.socialTimestamp),
+            limit: f.int("limit", GenuiLimits.xPostLimit)
+        ))
+    }
+
+    private static func linkedInPost(_ f: GenuiFields) -> GenuiBody? {
+        guard let author = socialAuthorOf(f) else { return nil }
+        guard let text = f.string("text", limit: GenuiLimits.linkedInText)
+            ?? f.string("content", limit: GenuiLimits.linkedInText)
+            ?? f.string("body", limit: GenuiLimits.linkedInText)
+        else { return nil }
+        return .linkedInPost(GenuiLinkedInPost(
+            author: author,
+            text: text,
+            images: socialImages(f.array("images") ?? f.array("media")),
+            device: f.choice("device"),
+            timestamp: f.string("timestamp", limit: GenuiLimits.socialTimestamp)
+        ))
+    }
+
+    /// A media URL under the plugin's media policy: http(s) or a same-origin relative path, never a split scheme or
+    /// a protocol-relative host. The app does not fetch it either way: the view only learns a URL is there.
+    private static func mediaSrc(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let scalars = raw.unicodeScalars
+        guard !scalars.contains(where: { $0.value <= 0x1f || $0.value == 0x7f }) else { return nil }
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text.count <= 2048 else { return nil }
+        let lowered = text.lowercased()
+        if lowered.hasPrefix("http://") || lowered.hasPrefix("https://") { return text }
+        if let colon = text.firstIndex(of: ":"), let first = text.first, first.isASCII, first.isLetter {
+            // A scheme is only rejected when the prefix looks like `scheme:` (dot/dash/plus allowed in the scheme).
+            let prefix = text[..<colon]
+            if prefix.dropFirst().allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "+-.".contains($0)) }) { return nil }
+        }
+        if text.hasPrefix("//") || text.hasPrefix("\\\\") || text.hasPrefix("/\\") { return nil }
+        return text
+    }
+
+    /// An entity card's source link: an http(s)/mailto href, or a local file path without a scheme. Anything else
+    /// is no link at all. The view draws the label, never opens it in wave 3.
+    private static func linkTarget(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text.count <= 2048 else { return nil }
+        let lowered = text.lowercased()
+        if lowered.hasPrefix("http://") || lowered.hasPrefix("https://") { return text }
+        if lowered.hasPrefix("mailto:"), text.count > 7, text.dropFirst(7).contains("@"), !text.contains(where: { $0.isWhitespace }) { return text }
+        // A scheme other than a single-letter Windows drive is no file path.
+        if let colon = text.firstIndex(of: ":"), let first = text.first, first.isLetter {
+            let isDrive = text.index(text.startIndex, offsetBy: 1) == colon && (text.count > 2)
+            if !isDrive { return nil }
+        }
+        let destination = text.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? text
+        if destination.contains("?") { return nil }
+        if destination.hasPrefix("//") || destination.hasPrefix("\\\\") { return nil }
+        return text
     }
 
     // MARK: Rules

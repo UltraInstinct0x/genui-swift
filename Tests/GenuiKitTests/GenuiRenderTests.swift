@@ -46,7 +46,7 @@ final class GenuiRenderTests: GenuiTestCase {
 
     @MainActor
     func testEveryFixtureDraws() throws {
-        for name in ["text", "row", "col", "grid", "card", "stat", "list", "table", "callout", "badge", "keyvalue", "divider", "spacer", "arrow", "hero", "progress", "avatar", "timeline", "steps", "breadcrumb", "icon", "code", "json", "diff", "file-tree", "gallery"] {
+        for name in ["text", "row", "col", "grid", "card", "stat", "list", "table", "callout", "badge", "keyvalue", "divider", "spacer", "arrow", "hero", "progress", "avatar", "timeline", "steps", "breadcrumb", "icon", "code", "json", "diff", "file-tree", "blocks", "chart", "plot", "entity-card", "x-post", "linkedin-post", "gallery"] {
             let spec = try decode(fixture: name)
             draw(GenuiBlockView(spec: spec), named: name)
         }
@@ -54,7 +54,7 @@ final class GenuiRenderTests: GenuiTestCase {
 
     @MainActor
     func testUnsupportedAndUnreadableBlocksDraw() throws {
-        let unknown = try decode(#"{"items":[{"type":"chart","data":[]},{"type":"text","content":"Still here"}]}"#)
+        let unknown = try decode(#"{"items":[{"type":"echart","preset":"bar","data":[]},{"type":"quiz","question":"2 + 2?","options":["3","4"]},{"type":"text","content":"Still here"}]}"#)
         draw(GenuiBlockView(spec: unknown))
 
         let groups = try decode("""

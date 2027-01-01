@@ -1,0 +1,33 @@
+{
+  "items": [
+    {
+      "type": "plot",
+      "title": "A wave",
+      "xMin": -6.28,
+      "xMax": 6.28,
+      "series": [
+        {
+          "expr": "a*sin(b*x)",
+          "label": "a·sin(bx)",
+          "params": [
+            { "name": "a", "value": 1, "min": 0.2, "max": 2 },
+            { "name": "b", "value": 1, "min": 0.5, "max": 3 }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "plot",
+      "title": "Shapes",
+      "xMin": -3.14,
+      "xMax": 3.14,
+      "yMin": -2,
+      "yMax": 2,
+      "series": [
+        { "expr": "sin(x)", "label": "sin", "kind": "area" },
+        { "expr": "0.5*cos(2*x)", "label": "cos", "kind": "scatter" },
+        { "expr": "x/3", "label": "x/3", "color": "#e0a458", "kind": "line" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "items": [
+    {
+      "type": "linkedin-post",
+      "author": { "name": "Alex Example", "headline": "Product designer" },
+      "text": "I deleted half of our onboarding.\n\nSign-ups went up.\n\nWe had been asking people to read before they could try. Now they try first, and the help comes where they get stuck. It took a week to build and a year to dare."
+    },
+    {
+      "type": "linkedin-post",
+      "device": "mobile",
+      "timestamp": "2h",
+      "author": { "name": "Ada Lovelace", "headline": "Analyst" },
+      "text": "Short post with a picture.",
+      "images": ["https://example.com/chart.png"]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "type": "entity-card",
+      "name": "Ada Lovelace",
+      "description": "Mathematician",
+      "metadata": [{ "label": "Field", "value": "Computing" }],
+      "href": "https://en.wikipedia.org/wiki/Ada_Lovelace",
+      "sourceLabel": "Wikipedia",
+      "actions": [{ "label": "More about her", "action": "more_ada" }]
+    },
+    {
+      "type": "entity-card",
+      "name": "Mercury",
+      "description": "Closest planet to the Sun",
+      "image": "https://example.com/mercury.jpg",
+      "imageAlt": "Mercury",
+      "metadata": [
+        { "label": "Day", "value": "59 Earth days" },
+        { "label": "Year", "value": "88 Earth days" }
+      ]
+    }
+  ]
+}

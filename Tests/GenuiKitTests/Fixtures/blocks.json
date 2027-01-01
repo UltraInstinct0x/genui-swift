@@ -1,0 +1,36 @@
+{
+  "items": [
+    {
+      "type": "blocks",
+      "title": "Merging pairs",
+      "rows": [
+        { "label": "Start", "cells": ["0", "1", "2", "3"], "color": "#64748b" },
+        { "label": "Round 1", "cells": ["01", "23"], "color": "#4a7fb5" },
+        { "label": "Round 2", "cells": ["0123"], "color": "#1f6f7a" }
+      ],
+      "caption": "Each cell is a sorted run."
+    },
+    {
+      "type": "blocks",
+      "columns": 4,
+      "rows": [
+        {
+          "label": "Bits",
+          "variant": "plain",
+          "cells": [
+            { "text": "1", "tone": "accent" },
+            { "text": "0", "tone": "muted" },
+            { "text": "1", "tone": "accent" },
+            null
+          ]
+        },
+        {
+          "label": "Matrix",
+          "variant": "outline",
+          "cells": ["a", "b", { "text": "c", "color": "#e0a458", "sub": "note" }, "d"]
+        }
+      ],
+      "caption": "Lanes with a gap, an outlined matrix and a bit string."
+    }
+  ]
+}

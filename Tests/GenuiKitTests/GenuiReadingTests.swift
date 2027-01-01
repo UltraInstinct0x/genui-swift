@@ -163,11 +163,13 @@ final class GenuiRepairTests: GenuiTestCase {
     }
 
     func testUnknownTypesAreNamedInPlace() throws {
-        let spec = try decode(#"{"items":[{"type":"chart","kind":"bars","data":[]},{"type":"text","content":"Still here"}]}"#)
-        XCTAssertEqual(spec.items.count, 2)
-        guard case .unsupported(let type) = spec.items[0].body else { return XCTFail("placeholder") }
-        XCTAssertEqual(type, "chart")
-        guard case .text = spec.items[1].body else { return XCTFail("text") }
+        let spec = try decode(#"{"items":[{"type":"echart","data":[]},{"type":"quiz","question":"2 + 2?","options":["3","4"]},{"type":"text","content":"Still here"}]}"#)
+        XCTAssertEqual(spec.items.count, 3)
+        guard case .unsupported(let first) = spec.items[0].body else { return XCTFail("placeholder") }
+        XCTAssertEqual(first, "echart")
+        guard case .unsupported(let second) = spec.items[1].body else { return XCTFail("placeholder") }
+        XCTAssertEqual(second, "quiz")
+        guard case .text = spec.items[2].body else { return XCTFail("text") }
     }
 
     func testEmptyContainersAreKept() throws {

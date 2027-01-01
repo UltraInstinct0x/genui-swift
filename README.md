@@ -35,21 +35,34 @@ let theme = GenuiTheme(
 GenuiView(raw: body, theme: theme)
 ```
 
-`GenuiActionHandler` / `.genuiAction(_:)` is the hook a host passes for the interaction components (wave 3); the
-display components never call it.
+`GenuiActionHandler` / `.genuiAction(_:)` is the hook a host passes for the interaction components (still to come);
+the display components never call it.
 
 ## Components
 
-**Native (25)**
+**Native (31)**
 
 | Family | Components |
 |---|---|
 | Layout | `text` `row` `col` `grid` `card` `divider` `spacer` `arrow` `hero` |
 | Display | `stat` `badge` `progress` `list` `table` `keyvalue` `avatar` `timeline` `file-tree` `steps` `breadcrumb` `diff` `json` `code` `callout` `icon` |
+| Figures & charts | `blocks` `chart` `plot` |
+| Cards & previews | `entity-card` `x-post` `linkedin-post` |
 
-**Named placeholder (37)**: `carousel`, `image`, `image-group`, `compare`, `audio`, `video`, `blocks`, the charts
-(`chart`, `echart`, `plot`, `map`), the figures (`mermaid`, `diagram`, `svg`, `scene3d`, `quiz`, `entity-card`,
-`x-post`, `linkedin-post`) and the interaction family (`button`, `choices`, `input`, `textarea`, `editor`, `select`,
+`blocks` draws cell rows, lanes and matrices with the plugin's readable-ink luminance rule. `chart` draws bars
+(vertical, horizontal, grouped, stacked), lines and donuts with nice 1/2/5 ticks, the spec's palette and
+per-point/per-series colours. `plot` evaluates the plugin's safe math grammar in Swift (no `eval`, whitelisted functions,
+parameters at their declared values) and samples the curves.
+
+`entity-card`, `x-post` and `linkedin-post` are static cards: no image is ever fetched, so an image URL becomes a
+neutral placeholder tile and a person becomes a monogram. Post text is verbatim (no Markdown), with URLs, mentions and
+hashtags coloured; X's counter approximates twitter-text's weights (URL 23, CJK/emoji 2) and LinkedIn's fold is the
+plugin's estimate. The LinkedIn post folds and opens locally; entity-card `actions` are kept in the model for the
+interaction wave and are not drawn yet.
+
+**Named placeholder (31)**: `carousel`, `image`, `image-group`, `compare`, `audio`, `video`, `echart`, `map`,
+`mermaid`, `diagram`, `svg`, `scene3d`, `quiz` — its answering is interaction (and may carry an action), so it stays
+named for wave 4 — and the interaction family (`button`, `choices`, `input`, `textarea`, `editor`, `select`,
 `segmented-control`, `date-picker`, `slider`, `checkbox`, `switch`, `radio`, `submit`, `tabs`, `accordion`, `popover`,
 `copy`, `link`).
 
@@ -65,8 +78,8 @@ root. A still-growing body (`settled: false`, the default) stays `.writing` inst
 The reader follows the same field aliases (`text`→`content`, `columns`→`cols`, `items`→`diffs`, `steps`/`items` for
 steps, `icon`→`name`, `label` for a file-tree row's `name`, …), the same limits (`GenuiLimits`: 200 nodes, depth 8,
 2000-char strings, 12 grid columns, 50×12 tables, 60 spark points, 12 000-char code, 32-deep JSON, 6-deep file
-trees, 24 steps, timeline items, diffs, 12 breadcrumb items; a raw body is refused before decoding above 256 KB or
-1 000 `"type"` markers), the same `when` / `enableWhen` conditions. Table objects read their keys by the plugin's
+trees, 24 steps, timeline items, diffs, 12 breadcrumb items, 14×16 blocks rows/cells, 60 chart points in 8 series with 12 palette entries, 8 plot series of 6 params, 24 entity facts, 25 X posts with 4 images, 10 000/6 000-char post text); a raw body is refused before decoding above 256 KB or
+1 000 `"type"` markers), the same `when` / `enableWhen` conditions, media-URL policy and colour validation. Table objects read their keys by the plugin's
 priority (`key`, `dataIndex`, `title`, `label`, `name`), cells keep their column position (null, computed and
 object cells included), and colours accept `#RGB(A)`, `#RRGGBB(AA)`, `rgb()`/`rgba()` and `hsl()`/`hsla()`. Unknown
 types stay as a named placeholder; nodes missing what their type needs are dropped; empty containers are kept, as the

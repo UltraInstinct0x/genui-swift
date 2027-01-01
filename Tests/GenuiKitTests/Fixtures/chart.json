@@ -1,0 +1,92 @@
+{
+  "items": [
+    {
+      "type": "chart",
+      "kind": "bars",
+      "series": [
+        {
+          "label": "2025",
+          "data": [
+            { "label": "Q1", "value": 30 },
+            { "label": "Q2", "value": 45 },
+            { "label": "Q3", "value": 38 }
+          ]
+        },
+        {
+          "label": "2026",
+          "data": [
+            { "label": "Q1", "value": 42 },
+            { "label": "Q2", "value": 51 },
+            { "label": "Q3", "value": 57 }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "donut",
+      "data": [
+        { "label": "Rent", "value": 45 },
+        { "label": "Food", "value": 25 },
+        { "label": "Rest", "value": 30 }
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "line",
+      "palette": ["#4f8ef7", "#3ecf8e"],
+      "series": [
+        {
+          "label": "This week",
+          "data": [
+            { "label": "Mon", "value": 8 },
+            { "label": "Tue", "value": 12 },
+            { "label": "Wed", "value": 9 },
+            { "label": "Thu", "value": 14 }
+          ]
+        },
+        {
+          "label": "Last week",
+          "data": [
+            { "label": "Mon", "value": 6 },
+            { "label": "Tue", "value": 9 },
+            { "label": "Wed", "value": 7 },
+            { "label": "Thu", "value": 10 }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "horizontal": true,
+      "data": [
+        { "label": "Organic search", "value": 82 },
+        { "label": "Direct", "value": 64 },
+        { "label": "Social", "value": 41 }
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "bars",
+      "stacked": true,
+      "series": [
+        {
+          "label": "Done",
+          "data": [
+            { "label": "Q1", "value": 42 },
+            { "label": "Q2", "value": 58 },
+            { "label": "Q3", "value": 61 }
+          ]
+        },
+        {
+          "label": "In progress",
+          "data": [
+            { "label": "Q1", "value": 18 },
+            { "label": "Q2", "value": 14 },
+            { "label": "Q3", "value": 9 }
+          ]
+        }
+      ]
+    }
+  ]
+}
