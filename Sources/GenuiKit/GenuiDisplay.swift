@@ -282,24 +282,8 @@ struct GenuiAvatarView: View {
 
     private var fill: Color {
         if let named = genuiColor(avatar.color) { return named }
-        // The plugin's hash: h = (h * 31 + charCode) mod 2^32, one of eight colours.
-        var hash: UInt32 = 0
-        for unit in avatar.name.utf16 {
-            hash = hash &* 31 &+ UInt32(unit)
-        }
-        return Self.palette[Int(hash % UInt32(Self.palette.count))]
+        return GenuiAvatarStyle.color(for: avatar.name)
     }
-
-    private static let palette: [Color] = [
-        Color(red: 0.47, green: 0.42, blue: 0.90),
-        Color(red: 0.40, green: 0.36, blue: 0.82),
-        Color(red: 0.29, green: 0.56, blue: 0.93),
-        Color(red: 0.25, green: 0.78, blue: 0.55),
-        Color(red: 0.93, green: 0.67, blue: 0.23),
-        Color(red: 0.92, green: 0.38, blue: 0.38),
-        Color(red: 0.57, green: 0.53, blue: 0.95),
-        Color(red: 0.48, green: 0.55, blue: 0.68),
-    ]
 }
 
 // MARK: - Timeline

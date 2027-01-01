@@ -166,6 +166,12 @@ final class GenuiDecodeTests: GenuiTestCase {
             case .json: "json"
             case .diff: "diff"
             case .fileTree: "fileTree"
+            case .blocks: "blocks"
+            case .chart: "chart"
+            case .plot: "plot"
+            case .entityCard: "entityCard"
+            case .xPost: "xPost"
+            case .linkedInPost: "linkedInPost"
             case .unsupported(let type): "unsupported:\(type)"
             }
         }

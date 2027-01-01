@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "type": "x-post",
+      "author": { "name": "Alex Example", "handle": "alex" },
+      "timestamp": "Draft",
+      "posts": [
+        { "text": "We made our build 4 times faster.\n\nHere is how, in two posts. https://example.com/build" },
+        { "text": "It was the cache. It is always the cache." }
+      ]
+    },
+    {
+      "type": "x-post",
+      "limit": 25000,
+      "author": { "name": "Ada Lovelace", "handle": "ada", "verified": true },
+      "posts": [
+        {
+          "text": "A draft with a picture and a quote.\n\n#genui @alex",
+          "images": ["https://example.com/a.png", "/local/b.png"],
+          "quote": {
+            "name": "Grace Hopper",
+            "handle": "grace",
+            "text": "Programs must be written for people to read."
+          }
+        }
+      ]
+    }
+  ]
+}

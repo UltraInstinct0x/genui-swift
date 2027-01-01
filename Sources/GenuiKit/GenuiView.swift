@@ -184,6 +184,12 @@ struct GenuiNodeView: View {
         case .json(let json): GenuiJSONView(json: json)
         case .diff(let diff): GenuiDiffView(diff: diff)
         case .fileTree(let tree): GenuiFileTreeView(tree: tree)
+        case .blocks(let blocks): GenuiBlocksView(blocks: blocks)
+        case .chart(let chart): GenuiChartView(chart: chart)
+        case .plot(let plot): GenuiPlotView(plot: plot)
+        case .entityCard(let card): GenuiEntityCardView(card: card)
+        case .xPost(let post): GenuiXPostView(post: post)
+        case .linkedInPost(let post): GenuiLinkedInPostView(post: post)
         case .unsupported(let type): GenuiUnsupportedView(type: type)
         }
     }
