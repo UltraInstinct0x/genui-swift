@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// The glyph set a block's `icon` names, mapped onto the system's own symbols: the same 56 names the genui plugin
+/// The glyph set a block's `icon` names, mapped onto the system's own symbols: the same 53 names the genui plugin
 /// documents, and a neutral dot for a name nobody knows (never a blank).
 enum GenuiIcons {
     /// The platform symbol for a component's icon name.

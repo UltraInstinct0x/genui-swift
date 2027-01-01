@@ -10,5 +10,5 @@ genui's original/ is a modified copy of dsh-genui 0.17.0 by changfenhuang and th
 This package is a native SwiftUI port, not a copy of their code: the component list, field names, aliases, limits,
 normalisation rules and drawing behaviour follow genui's `components.ts`, `original/src/client/genui-runtime/schema.ts`,
 `limits.ts`, `guard.ts` and the renderers in `original/src/client/blocks/` so the same `dsh-ui` block reads the same in
-Pi Roam's page and here. The `icon` component's 56 names follow genui's bundled OpenAI Apps SDK UI icons (MIT); this
+Pi Roam's page and here. The `icon` component's 53 names follow genui's bundled OpenAI Apps SDK UI icons (MIT); this
 package maps those names onto the system's SF Symbols.

@@ -144,50 +144,10 @@ func genuiInline(_ text: String) -> AttributedString {
     return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
 }
 
-/// A colour a block may paint with: a hex literal (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`) or a short `rgb()` /
-/// `rgba()`. Anything else is no colour, so nothing a model writes reaches a view as a style.
+/// A colour a block may paint with: the one parser the decoder validates with (`GenuiColor`), so a hex literal
+/// (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`) or a short `rgb()` / `rgba()` / `hsl()` / `hsla()` that passes there is
+/// also drawn. Anything else is no colour, so nothing a model writes reaches a view as a style.
 func genuiColor(_ raw: String?) -> Color? {
-    guard let raw else { return nil }
-    var text = raw.trimmingCharacters(in: .whitespaces)
-    guard text.count <= 64 else { return nil }
-    if text.hasPrefix("#") {
-        text.removeFirst()
-        guard text.allSatisfy(\.isHexDigit), [3, 4, 6, 8].contains(text.count) else { return nil }
-        if text.count == 3 || text.count == 4 {
-            text = text.map { "\($0)\($0)" }.joined()
-        }
-        var value: UInt64 = 0
-        guard Scanner(string: text).scanHexInt64(&value) else { return nil }
-        let red: Double, green: Double, blue: Double, alpha: Double
-        if text.count == 8 {
-            red = Double((value >> 24) & 0xff) / 255
-            green = Double((value >> 16) & 0xff) / 255
-            blue = Double((value >> 8) & 0xff) / 255
-            alpha = Double(value & 0xff) / 255
-        } else {
-            red = Double((value >> 16) & 0xff) / 255
-            green = Double((value >> 8) & 0xff) / 255
-            blue = Double(value & 0xff) / 255
-            alpha = 1
-        }
-        return Color(red: red, green: green, blue: blue, opacity: alpha)
-    }
-    let lowered = text.lowercased()
-    for prefix in ["rgba(", "rgb("] where lowered.hasPrefix(prefix) && text.hasSuffix(")") {
-        let inner = text.dropFirst(prefix.count).dropLast()
-        let parts = inner.split(whereSeparator: { ", ".contains($0) }).map { String($0) }
-        guard parts.count == 3 || parts.count == 4 else { return nil }
-        var numbers: [Double] = []
-        for (index, part) in parts.enumerated() {
-            if index < 3, part.hasSuffix("%") {
-                guard let pct = Double(part.dropLast()) else { return nil }
-                numbers.append(min(255, max(0, pct / 100 * 255)))
-            } else {
-                guard let number = Double(part) else { return nil }
-                numbers.append(min(index < 3 ? 255 : 1, max(0, number)))
-            }
-        }
-        return Color(red: numbers[0] / 255, green: numbers[1] / 255, blue: numbers[2] / 255, opacity: numbers.count == 4 ? numbers[3] : 1)
-    }
-    return nil
+    guard let raw, let color = GenuiColor.parse(raw) else { return nil }
+    return Color(red: color.red, green: color.green, blue: color.blue, opacity: color.alpha)
 }
