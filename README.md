@@ -55,12 +55,22 @@ display components never call it.
 
 ## Reading a block
 
-`GenuiFence.parse(_:)` (`Result`-like `Parsed`: `.spec`, `.empty`, `.writing`, `.invalid(reason)`) mirrors the plugin's
-repair: the same field aliases (`text`→`content`, `columns`→`cols`, `items`→`diffs`, `steps`/`items` for steps,
-`icon`→`name`, `label` for a file-tree row's `name`, …), the same limits (`GenuiLimits`: 200 nodes, depth 8, 2000-char
-strings, 12 grid columns, 50×12 tables, 60 spark points, 12 000-char code, 32-deep JSON, 6-deep file trees, 24 steps,
-timeline items, diffs, 12 breadcrumb items), the same `when` / `enableWhen` conditions. Unknown types stay as a named
-placeholder; nodes missing what their type needs are dropped; empty containers are dropped.
+`GenuiFence.parse(_:settled:)` (`Result`-like `Parsed`: `.spec`, `.empty`, `.writing`, `.invalid(reason)`) mirrors the
+plugin's repair (`fence-repair.ts`): a body is decoded as written, and a body that isn't valid JSON yet gets the
+plugin's tier-1 repairs (full-width punctuation, a stray quote inside a string, a trailing comma); a settled answer
+(`settled: true`) also gets tier-2 completion (a missing closing quote or brackets) and refuses text after the JSON
+root. A still-growing body (`settled: false`, the default) stays `.writing` instead of inventing an ending.
+`GenuiView(raw:)` defaults to settled and takes `settled: false` for a block still being written.
+
+The reader follows the same field aliases (`text`→`content`, `columns`→`cols`, `items`→`diffs`, `steps`/`items` for
+steps, `icon`→`name`, `label` for a file-tree row's `name`, …), the same limits (`GenuiLimits`: 200 nodes, depth 8,
+2000-char strings, 12 grid columns, 50×12 tables, 60 spark points, 12 000-char code, 32-deep JSON, 6-deep file
+trees, 24 steps, timeline items, diffs, 12 breadcrumb items; a raw body is refused before decoding above 256 KB or
+1 000 `"type"` markers), the same `when` / `enableWhen` conditions. Table objects read their keys by the plugin's
+priority (`key`, `dataIndex`, `title`, `label`, `name`), cells keep their column position (null, computed and
+object cells included), and colours accept `#RGB(A)`, `#RRGGBB(AA)`, `rgb()`/`rgba()` and `hsl()`/`hsla()`. Unknown
+types stay as a named placeholder; nodes missing what their type needs are dropped; empty containers are kept, as the
+plugin's repair keeps them, and a block with no drawable component left falls back to its code with a note.
 
 ## Tests
 

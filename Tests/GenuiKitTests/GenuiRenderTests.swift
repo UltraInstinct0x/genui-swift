@@ -64,8 +64,25 @@ final class GenuiRenderTests: GenuiTestCase {
         draw(GenuiBlockView(spec: groups))
 
         // A fence still being written shows its code; one that cannot be read shows its code and why.
-        draw(GenuiView(raw: #"{"items":[{"type":"text","content":"Partial"#))
+        draw(GenuiView(raw: #"{"items":[{"type":"text","content":"Partial"#, settled: false))
         draw(GenuiView(raw: #"{ not json }"#))
+    }
+
+    @MainActor
+    func testSparklinePointsStayFiniteForFlatSeries() {
+        let box = CGSize(width: 96, height: 24)
+        for values in [[5.0, 5.0, 5.0], [0.0, -1.0, 2.5]] {
+            let points = GenuiSparkline.points(values: values, size: box)
+            XCTAssertEqual(points.count, values.count)
+            for point in points {
+                XCTAssertTrue(point.x.isFinite && point.y.isFinite, "\(point)")
+                XCTAssertGreaterThanOrEqual(point.y, 0)
+                XCTAssertLessThanOrEqual(point.y, box.height)
+            }
+        }
+        let flat = GenuiSparkline.points(values: [5.0, 5.0, 5.0], size: box)
+        XCTAssertEqual(flat[0].y, flat[1].y, accuracy: 0.0001)
+        XCTAssertEqual(flat[1].y, flat[2].y, accuracy: 0.0001)
     }
 
     @MainActor
