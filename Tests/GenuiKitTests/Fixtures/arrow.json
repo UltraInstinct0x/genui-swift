@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "type": "row",
+      "justify": "center",
+      "items": [
+        { "type": "badge", "label": "input" },
+        { "type": "arrow", "dir": "right", "length": 40, "label": "parse" },
+        { "type": "badge", "label": "tree", "tone": "accent" }
+      ]
+    }
+  ]
+}

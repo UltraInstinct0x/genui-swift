@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "type": "row",
+      "items": [
+        { "type": "text", "content": "Left" },
+        { "type": "spacer" },
+        { "type": "text", "content": "Right" }
+      ]
+    }
+  ]
+}

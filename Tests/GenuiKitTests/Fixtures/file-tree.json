@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "type": "file-tree",
+      "items": [
+        { "name": "src", "type": "dir", "children": [{ "name": "index.ts", "type": "file" }] },
+        { "name": "README.md", "type": "file" }
+      ]
+    }
+  ]
+}

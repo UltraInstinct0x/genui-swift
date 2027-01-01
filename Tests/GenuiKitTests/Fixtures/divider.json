@@ -1,0 +1,6 @@
+{
+  "items": [
+    { "type": "divider", "label": "Details" },
+    { "type": "divider" }
+  ]
+}

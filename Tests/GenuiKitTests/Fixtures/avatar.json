@@ -1,0 +1,6 @@
+{
+  "items": [
+    { "type": "avatar", "name": "Ada Lovelace", "color": "#3d9e8f" },
+    { "type": "avatar", "name": "Grace Hopper" }
+  ]
+}

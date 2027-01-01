@@ -1,0 +1,14 @@
+GenuiKit — Generative UI for SwiftUI
+A Swift port of genui, the Generative UI components of Pi Roam.
+
+genui: "Generative UI for Pi Roam"
+Copyright (c) 2026 Superdao, licensed under the MIT License.
+
+genui's original/ is a modified copy of dsh-genui 0.17.0 by changfenhuang and the omdsh-dev contributors
+(https://github.com/omdsh-dev/dsh-genui), under the MIT License, Copyright (c) 2026 dsh-external.
+
+This package is a native SwiftUI port, not a copy of their code: the component list, field names, aliases, limits,
+normalisation rules and drawing behaviour follow genui's `components.ts`, `original/src/client/genui-runtime/schema.ts`,
+`limits.ts`, `guard.ts` and the renderers in `original/src/client/blocks/` so the same `dsh-ui` block reads the same in
+Pi Roam's page and here. The `icon` component's 56 names follow genui's bundled OpenAI Apps SDK UI icons (MIT); this
+package maps those names onto the system's SF Symbols.

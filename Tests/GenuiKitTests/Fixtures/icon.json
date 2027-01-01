@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "type": "row",
+      "items": [
+        { "type": "icon", "name": "Lightbulb", "tone": "warning", "tile": true, "label": "Idea" },
+        { "type": "icon", "name": "CheckCircle", "tone": "success", "size": 24 }
+      ]
+    }
+  ]
+}

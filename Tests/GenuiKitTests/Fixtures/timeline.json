@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "type": "timeline",
+      "items": [
+        { "time": "09:12", "title": "Alert", "desc": "P95 over 400 ms" },
+        { "time": "09:20", "title": "Rolled back" }
+      ]
+    }
+  ]
+}

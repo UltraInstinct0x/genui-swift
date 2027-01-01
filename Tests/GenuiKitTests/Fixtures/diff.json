@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "type": "diff",
+      "diffs": [
+        {
+          "path": "src/retry.ts",
+          "oldText": "export const tries = 1;\nexport const wait = 100;",
+          "newText": "export const tries = 3;\nexport const wait = 100;"
+        }
+      ]
+    }
+  ]
+}

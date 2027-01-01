@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "type": "hero",
+      "title": "A quiet month",
+      "subtitle": "No incident since the switch to the new cluster",
+      "value": "99.96%",
+      "label": "Uptime, 30 days",
+      "delta": "+0.02%",
+      "spark": [99.8, 99.85, 99.9, 99.88, 99.94, 99.96],
+      "tone": "accent"
+    }
+  ]
+}

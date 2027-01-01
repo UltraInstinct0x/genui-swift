@@ -1,0 +1,5 @@
+{
+  "items": [
+    { "type": "json", "value": { "ok": true, "retries": 3, "tags": ["a", "b"] } }
+  ]
+}
