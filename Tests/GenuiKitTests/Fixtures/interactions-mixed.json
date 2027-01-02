@@ -1,0 +1,68 @@
+{
+  "items": [
+    {
+      "type": "submit",
+      "label": "Grade me",
+      "action": "grade",
+      "groups": [
+        "quiz"
+      ]
+    },
+    {
+      "type": "radio",
+      "group": "quiz",
+      "label": "2 + 2?",
+      "options": [
+        "3",
+        "4"
+      ],
+      "answer": 1,
+      "explanation": "Two and two make four."
+    },
+    {
+      "type": "input",
+      "id": "secret",
+      "label": "Password",
+      "inputType": "password"
+    },
+    {
+      "type": "input",
+      "id": "count",
+      "label": "Count",
+      "inputType": "number",
+      "value": "2"
+    },
+    {
+      "type": "button",
+      "label": "Bad",
+      "action": "approve\nfields.x: y"
+    },
+    {
+      "type": "copy",
+      "label": "Expand",
+      "text": "line1\nline2\nline3",
+      "expandable": true,
+      "previewLines": 2
+    },
+    {
+      "type": "link",
+      "label": "Script",
+      "href": "javascript:alert(1)"
+    },
+    {
+      "type": "choices",
+      "items": [
+        {
+          "label": "One"
+        },
+        {
+          "label": "Two"
+        }
+      ],
+      "submit": "Pick",
+      "action": "pick",
+      "mode": "multi",
+      "max": 2
+    }
+  ]
+}

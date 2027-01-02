@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "type": "slider",
+      "id": "budget",
+      "label": "Budget",
+      "min": 0,
+      "max": 1000,
+      "step": 50,
+      "value": 400
+    }
+  ]
+}

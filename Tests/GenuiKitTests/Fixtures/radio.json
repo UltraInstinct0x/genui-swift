@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "type": "radio",
+      "group": "size",
+      "label": "Size",
+      "options": [
+        "S",
+        "M",
+        "L"
+      ]
+    }
+  ]
+}

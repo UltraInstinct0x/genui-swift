@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "type": "segmented-control",
+      "id": "view",
+      "label": "View",
+      "options": [
+        "Week",
+        "Month"
+      ],
+      "value": "Week"
+    }
+  ]
+}

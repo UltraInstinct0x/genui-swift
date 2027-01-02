@@ -1,0 +1,9 @@
+{
+  "items": [
+    {
+      "type": "copy",
+      "label": "Copy the address",
+      "text": "10 Downing Street"
+    }
+  ]
+}

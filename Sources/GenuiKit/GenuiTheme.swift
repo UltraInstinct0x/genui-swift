@@ -102,9 +102,8 @@ public struct GenuiTheme: @unchecked Sendable {
     public static let `default` = GenuiTheme()
 }
 
-/// What a press a block cannot handle alone sends back to the host (`[genui-action] <action>`).
-/// Carried for the interaction components; the display components never call it.
-public typealias GenuiActionHandler = @MainActor @Sendable (String) -> Void
+/// A local interaction (a link's destination) the block hands to the host instead of sending a message.
+public typealias GenuiLinkHandler = @MainActor @Sendable (GenuiLinkTarget) -> Void
 
 struct GenuiThemeKey: EnvironmentKey {
     static let defaultValue = GenuiTheme.default
@@ -112,6 +111,18 @@ struct GenuiThemeKey: EnvironmentKey {
 
 struct GenuiActionKey: EnvironmentKey {
     static let defaultValue: GenuiActionHandler? = nil
+}
+
+struct GenuiOpenLinkKey: EnvironmentKey {
+    static let defaultValue: GenuiLinkHandler? = nil
+}
+
+struct GenuiInteractionStoreKey: EnvironmentKey {
+    static let defaultValue: GenuiInteractionStore? = nil
+}
+
+struct GenuiControllerKey: EnvironmentKey {
+    static let defaultValue: GenuiInteractionController? = nil
 }
 
 extension EnvironmentValues {
@@ -124,6 +135,21 @@ extension EnvironmentValues {
         get { self[GenuiActionKey.self] }
         set { self[GenuiActionKey.self] = newValue }
     }
+
+    var genuiOpenLink: GenuiLinkHandler? {
+        get { self[GenuiOpenLinkKey.self] }
+        set { self[GenuiOpenLinkKey.self] = newValue }
+    }
+
+    var genuiInteractionStore: GenuiInteractionStore? {
+        get { self[GenuiInteractionStoreKey.self] }
+        set { self[GenuiInteractionStoreKey.self] = newValue }
+    }
+
+    var genuiController: GenuiInteractionController? {
+        get { self[GenuiControllerKey.self] }
+        set { self[GenuiControllerKey.self] = newValue }
+    }
 }
 
 extension View {
@@ -132,9 +158,27 @@ extension View {
         environment(\.genuiTheme, theme)
     }
 
-    /// Where a block's controls send an action the block cannot handle itself.
+    /// Where a block's controls send an action the block cannot handle itself: the host turns it into the person's
+    /// message and says whether it was sent or failed.
     public func genuiAction(_ handler: @escaping GenuiActionHandler) -> some View {
         environment(\.genuiAction, handler)
+    }
+
+    /// Where a block hands a local link destination (`http(s)/mailto` or a workspace file): the host opens its
+    /// own browser or file view. Without it external links open through the system and file links stay inert.
+    public func genuiOpenLink(_ handler: @escaping GenuiLinkHandler) -> some View {
+        environment(\.genuiOpenLink, handler)
+    }
+
+    /// Where every block below keeps its interaction state (fields, answers, submit lock). Pass one store for the
+    /// lifetime of a session screen so a recycled view does not lose what the person typed.
+    public func genuiInteractionStore(_ store: GenuiInteractionStore) -> some View {
+        environment(\.genuiInteractionStore, store)
+    }
+
+    /// Alias of `genuiInteractionStore(_:)`.
+    public func genuiState(_ store: GenuiInteractionStore) -> some View {
+        environment(\.genuiInteractionStore, store)
     }
 }
 

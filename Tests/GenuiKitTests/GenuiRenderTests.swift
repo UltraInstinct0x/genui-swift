@@ -46,7 +46,7 @@ final class GenuiRenderTests: GenuiTestCase {
 
     @MainActor
     func testEveryFixtureDraws() throws {
-        for name in ["text", "row", "col", "grid", "card", "stat", "list", "table", "callout", "badge", "keyvalue", "divider", "spacer", "arrow", "hero", "progress", "avatar", "timeline", "steps", "breadcrumb", "icon", "code", "json", "diff", "file-tree", "blocks", "chart", "plot", "entity-card", "x-post", "linkedin-post", "gallery"] {
+        for name in ["text", "row", "col", "grid", "card", "stat", "list", "table", "callout", "badge", "keyvalue", "divider", "spacer", "arrow", "hero", "progress", "avatar", "timeline", "steps", "breadcrumb", "icon", "code", "json", "diff", "file-tree", "blocks", "chart", "plot", "entity-card", "x-post", "linkedin-post", "gallery", "button", "choices", "input", "textarea", "editor", "select", "segmented-control", "date-picker", "slider", "checkbox", "radio", "submit", "tabs", "accordion", "popover", "copy", "link", "interactions-mixed"] {
             let spec = try decode(fixture: name)
             draw(GenuiBlockView(spec: spec), named: name)
         }
@@ -66,6 +66,29 @@ final class GenuiRenderTests: GenuiTestCase {
         // A fence still being written shows its code; one that cannot be read shows its code and why.
         draw(GenuiView(raw: #"{"items":[{"type":"text","content":"Partial"#, settled: false))
         draw(GenuiView(raw: #"{ not json }"#))
+    }
+
+    @MainActor
+    func testInteractionStatesDraw() throws {
+        // A block with a handler (controls enabled) and one graded locally (locked, score list visible).
+        let mixed = try decode(fixture: "interactions-mixed")
+        draw(GenuiBlockView(spec: mixed, onAction: { _ in .sent }), named: "interactions-handled")
+
+        let graded = try decode(#"""
+        {"items":[
+          {"type":"radio","group":"quiz","label":"2 + 2?","options":["3","4"],"answer":1,"explanation":"Two and two make four."},
+          {"type":"submit","label":"Check","action":"grade"}
+        ]}
+        """#)
+        let store = GenuiInteractionStore()
+        let controller = store.controller(forKey: "graded", spec: graded)
+        controller.setAnswer(group: "quiz", choice: "3")
+        controller.setLocked(true)
+        draw(GenuiBlockView(spec: graded, blockKey: "graded").genuiInteractionStore(store), named: "interactions-graded")
+
+        // A spec with computed templates resolved from its default field values.
+        let computed = try decode(#"{"title":"Invoice {{total}}","items":[{"type":"input","id":"price","inputType":"number","value":"10"},{"type":"text","content":"Total: {{total}}"},{"type":"table","columns":["Item","Value"],"rows":[["A",{"$computed":"total"}]]}],"computed":[{"id":"total","expr":"price * 2","format":{"style":"currency","currency":"USD","locale":"en-US"}}]}"#)
+        draw(GenuiBlockView(spec: computed, blockKey: "computed"), named: "interactions-computed")
     }
 
     @MainActor

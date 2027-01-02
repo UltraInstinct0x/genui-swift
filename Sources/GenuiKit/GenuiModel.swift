@@ -99,6 +99,15 @@ public enum GenuiLimits {
     public static let xPostText = 10_000
     public static let xPostLimit: ClosedRange<Double> = 1...25_000
     public static let linkedInText = 6000
+    // Wave 4: interactions, forms and computed fields.
+    public static let maxOptions = 50
+    public static let choicesItems = 8
+    public static let tabs = 12
+    public static let accordionItems = 24
+    public static let editorChars = 12_000
+    public static let maxCopyPreview = 2000
+    public static let maxCopyPreviewLines = 30
+    public static let computedFields = 50
 }
 
 // MARK: - Conditions
@@ -116,9 +125,9 @@ public struct GenuiWhen: Sendable, Equatable {
 
     /// Whether the node shows. `nil` is a block read without its fields (no form is drawn): the node stays visible,
     /// as it does on the web without block state — hiding on missing state would drop a branch of the answer.
-    public func holds(in state: [String: GenuiValue]?) -> Bool {
+    public func holds(in state: [String: GenuiValue]?, hidden: Set<String> = []) -> Bool {
         guard let state else { return true }
-        let actual: GenuiValue? = state[field]
+        let actual: GenuiValue? = hidden.contains(field) ? nil : state[field]
         switch op {
         case .empty: return Self.blank(actual)
         case .notEmpty: return !Self.blank(actual)
@@ -205,6 +214,10 @@ public struct GenuiSpec: Sendable, Equatable {
     /// The block updates the web client's side panel; the app draws it in the answer like any other.
     public var panel = false
     public var items: [GenuiNode] = []
+    /// `computed` fields the block declares: safe-math expressions evaluated from its fields.
+    public var computed: [GenuiComputed] = []
+    /// The raw items before decoding, kept only when computed templates must be resolved per field state.
+    public var rawNodes: [GenuiValue]?
 }
 
 /// One component: its body and the layout hints any node may carry.
@@ -257,6 +270,24 @@ public enum GenuiBody: Sendable, Equatable {
     case entityCard(GenuiEntityCard)
     case xPost(GenuiXPost)
     case linkedInPost(GenuiLinkedInPost)
+    // Wave 4: the interaction family.
+    case button(GenuiButton)
+    case choices(GenuiChoices)
+    case input(GenuiInput)
+    case textarea(GenuiTextarea)
+    case editor(GenuiEditor)
+    case select(GenuiSelect)
+    case segmentedControl(GenuiSegmentedControl)
+    case datePicker(GenuiDatePicker)
+    case slider(GenuiSlider)
+    case checkbox(GenuiCheckbox)
+    case radio(GenuiRadio)
+    case submit(GenuiSubmit)
+    case tabs(GenuiTabs)
+    case accordion(GenuiAccordion)
+    case popover(GenuiPopover)
+    case copy(GenuiCopy)
+    case link(GenuiLink)
     /// A type this app has no view for yet: named where it would have been, so nothing goes missing in silence.
     case unsupported(type: String)
 }
@@ -334,12 +365,15 @@ public struct GenuiTable: Sendable, Equatable {
         case number(Double)
         /// A `{$computed: "id"}` reference: kept in its column as a placeholder until computed fields are drawn.
         case computed(String)
+        /// A resolved computed cell: its numeric value for sums and sorting, its formatted text for display.
+        case computedValue(Double, String)
 
         var text: String {
             switch self {
             case .text(let text): return text
             case .number(let number): return GenuiTable.format(number)
             case .computed: return "—"
+            case .computedValue(_, let formatted): return formatted
             }
         }
 
@@ -348,6 +382,7 @@ public struct GenuiTable: Sendable, Equatable {
             switch self {
             case .number(let number): return number
             case .computed: return nil
+            case .computedValue(let value, _): return value
             case .text(let text):
                 var trimmed = text.trimmingCharacters(in: .whitespaces)
                 if let first = trimmed.first, "¥$€£".contains(first) { trimmed.removeFirst() }
@@ -951,7 +986,7 @@ public struct GenuiLinkedInPost: Sendable, Equatable {
 
 /// A node's fields as written, with the schema's own strictness: a string is a string, a number is a finite number,
 /// an enum value outside its list is no value at all.
-private struct GenuiFields {
+struct GenuiFields {
     let raw: [String: GenuiValue]
 
     init(_ raw: [String: GenuiValue]) { self.raw = raw }
@@ -1059,6 +1094,8 @@ public struct GenuiReader {
         var spec = GenuiSpec(title: fields.string("title", limit: GenuiLimits.title), gap: fields.number("gap", 0...GenuiLimits.gap))
         spec.panel = fields.bool("panel") ?? false
         spec.items = nodes(rawItems, depth: 0)
+        spec.computed = GenuiInteractionReader.computed(fields)
+        if !spec.computed.isEmpty { spec.rawNodes = rawItems }
         // Every declared component failed to read: the web falls back to the code with a diagnostic, not a blank.
         if spec.items.isEmpty, dropped > 0 {
             return .failure(GenuiFailure(message: "This block has no components the app can draw, so it is shown as code."))
@@ -1119,6 +1156,23 @@ public struct GenuiReader {
         case "entity-card": body = Self.entityCard(fields)
         case "x-post": body = Self.xPost(fields)
         case "linkedin-post": body = Self.linkedInPost(fields)
+        case "button": body = GenuiInteractionReader.button(fields)
+        case "choices": body = GenuiInteractionReader.choices(fields)
+        case "input": body = GenuiInteractionReader.input(fields)
+        case "textarea": body = GenuiInteractionReader.textarea(fields)
+        case "editor": body = GenuiInteractionReader.editor(fields)
+        case "select": body = GenuiInteractionReader.select(fields)
+        case "segmented-control": body = GenuiInteractionReader.segmentedControl(fields)
+        case "date-picker": body = GenuiInteractionReader.datePicker(fields)
+        case "slider": body = GenuiInteractionReader.slider(fields)
+        case "checkbox": body = GenuiInteractionReader.checkbox(fields)
+        case "radio": body = GenuiInteractionReader.radio(fields)
+        case "submit": body = GenuiInteractionReader.submit(fields)
+        case "tabs": body = tabs(fields, depth: depth)
+        case "accordion": body = accordion(fields, depth: depth)
+        case "popover": body = GenuiInteractionReader.popover(fields)
+        case "copy": body = GenuiInteractionReader.copy(fields)
+        case "link": body = GenuiInteractionReader.link(fields)
         default:
             // Anything else (`chart`, `mermaid`, a form control, a name nobody knows): named, not swallowed.
             body = .unsupported(type: String(type.prefix(40)))
@@ -1133,6 +1187,49 @@ public struct GenuiReader {
     }
 
     // MARK: Nodes
+
+    /// `tabs`: up to twelve, each label and its children (a `content` single node or array is adopted as `items`).
+    private mutating func tabs(_ f: GenuiFields, depth: Int) -> GenuiBody? {
+        guard let raw = f.array("tabs") else { return nil }
+        var tabs: [GenuiTabs.Tab] = []
+        for entry in raw {
+            guard tabs.count < GenuiLimits.tabs else { break }
+            guard case .object(let object) = entry else { continue }
+            let fields = GenuiFields(object)
+            guard let label = fields.string("label", limit: 128) else { continue }
+            let rawItems: [GenuiValue]
+            if case .array(let items)? = fields.value("items") {
+                rawItems = items
+            } else if case .array(let items)? = fields.value("content") {
+                rawItems = items
+            } else if let content = fields.value("content"), content != .null {
+                rawItems = [content]
+            } else if let items = fields.value("items"), items != .null {
+                rawItems = [items]
+            } else {
+                rawItems = []
+            }
+            tabs.append(GenuiTabs.Tab(label: label, items: nodes(rawItems, depth: depth + 1)))
+        }
+        guard !tabs.isEmpty else { return nil }
+        return .tabs(GenuiTabs(tabs: tabs))
+    }
+
+    /// `accordion`: up to 24 sections, each a title and its children.
+    private mutating func accordion(_ f: GenuiFields, depth: Int) -> GenuiBody? {
+        guard let raw = f.array("items") else { return nil }
+        var items: [GenuiAccordion.Item] = []
+        for entry in raw {
+            guard items.count < GenuiLimits.accordionItems else { break }
+            guard case .object(let object) = entry else { continue }
+            let fields = GenuiFields(object)
+            guard let title = fields.string("title", limit: 256) else { continue }
+            let rawItems = fields.array("items") ?? []
+            items.append(GenuiAccordion.Item(title: title, items: nodes(rawItems, depth: depth + 1)))
+        }
+        guard !items.isEmpty else { return nil }
+        return .accordion(GenuiAccordion(items: items))
+    }
 
     private static func text(_ f: GenuiFields) -> GenuiBody? {
         guard let content = f.string("content") ?? f.string("text") else { return nil }
@@ -1394,6 +1491,11 @@ public struct GenuiReader {
         case .object(let object)?:
             if object.count == 1, let id = object["$computed"]?.stringValue, isComputedName(id) {
                 return .computed(id)
+            }
+            if case .bool(true)? = object["$computedCell"],
+               case .number(let number)? = object["value"], number.isFinite,
+               let formatted = object["formatted"]?.stringValue {
+                return .computedValue(number, String(formatted.prefix(GenuiLimits.tableCell)))
             }
             return .text(String(genuiJSON(.object(object)).prefix(GenuiLimits.tableCell)))
         case .array?:

@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "type": "tabs",
+      "tabs": [
+        {
+          "label": "npm",
+          "items": [
+            {
+              "type": "code",
+              "lang": "bash",
+              "code": "npm install pele"
+            }
+          ]
+        },
+        {
+          "label": "pnpm",
+          "items": [
+            {
+              "type": "code",
+              "lang": "bash",
+              "code": "pnpm add pele"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

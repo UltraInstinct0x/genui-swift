@@ -21,6 +21,12 @@ public struct GenuiView: View {
     let source: Source
     var theme: GenuiTheme?
     var onAction: GenuiActionHandler?
+    /// The message this block sits in (a transcript item's id), part of the state key so two blocks never share state.
+    var itemID: String?
+    /// This fence's index in the message, part of the state key.
+    var fenceIndex: Int
+    /// `itemId/fenceIndex:djb2(raw)`: the same body keeps its interaction state across redraws.
+    var blockKey: String?
     /// A finished answer may use the plugin's tier-2 fence repair (missing closers, a mismatched bracket); a body
     /// still being written passes false so a half-written fence stays quiet code.
     var settled = true
@@ -28,16 +34,20 @@ public struct GenuiView: View {
     @Environment(\.genuiAction) private var inheritedAction
 
     /// A `dsh-ui` fence's body, exactly as the answer wrote it. `settled` is false while the answer is still being
-    /// written: only tier-1 repairs apply, so a half-written block stays quiet code.
-    public init(raw: String, settled: Bool = true, theme: GenuiTheme? = nil, onAction: GenuiActionHandler? = nil) {
+    /// written: only tier-1 repairs apply, so a half-written block stays quiet code. Pass the transcript item's
+    /// `itemID` and the fence's `fenceIndex` so interaction state is keyed by `itemId/fenceIndex:hash(raw)`.
+    public init(raw: String, settled: Bool = true, theme: GenuiTheme? = nil, itemID: String? = nil, fenceIndex: Int = 0, onAction: GenuiActionHandler? = nil) {
         source = .raw(raw)
         self.settled = settled
         self.theme = theme
         self.onAction = onAction
+        self.itemID = itemID
+        self.fenceIndex = fenceIndex
+        self.blockKey = GenuiBlockKey.make(itemID: itemID ?? "", fenceIndex: fenceIndex, raw: raw)
     }
 
     /// A whole block as JSON (`{"items":[…]}`): read once; a block that cannot be read shows its code and why.
-    public init(specJSON: String, theme: GenuiTheme? = nil, onAction: GenuiActionHandler? = nil) {
+    public init(specJSON: String, theme: GenuiTheme? = nil, itemID: String? = nil, fenceIndex: Int = 0, onAction: GenuiActionHandler? = nil) {
         switch GenuiFence.parse(specJSON, settled: true) {
         case .spec(let spec): source = .spec(spec)
         case .empty: source = .spec(GenuiSpec())
@@ -46,22 +56,28 @@ public struct GenuiView: View {
         }
         self.theme = theme
         self.onAction = onAction
+        self.itemID = itemID
+        self.fenceIndex = fenceIndex
+        self.blockKey = GenuiBlockKey.make(itemID: itemID ?? "", fenceIndex: fenceIndex, raw: specJSON)
     }
 
-    /// A block already read into its model.
-    public init(spec: GenuiSpec, theme: GenuiTheme? = nil, onAction: GenuiActionHandler? = nil) {
+    /// A block already read into its model. `blockKey` names its interaction state when a host keeps a shared store.
+    public init(spec: GenuiSpec, theme: GenuiTheme? = nil, blockKey: String? = nil, onAction: GenuiActionHandler? = nil) {
         source = .spec(spec)
         self.theme = theme
         self.onAction = onAction
+        self.itemID = nil
+        self.fenceIndex = 0
+        self.blockKey = blockKey
     }
 
     public var body: some View {
         Group {
             switch source {
             case .raw(let raw):
-                GenuiFenceView(raw: raw, settled: settled)
+                GenuiFenceView(raw: raw, settled: settled, blockKey: blockKey)
             case .spec(let spec):
-                GenuiBlockView(spec: spec)
+                GenuiBlockView(spec: spec, blockKey: blockKey)
             case .invalid(let raw, let reason):
                 VStack(alignment: .leading, spacing: 8) {
                     GenuiNote(text: reason, icon: "exclamationmark.triangle")
@@ -80,11 +96,12 @@ struct GenuiFenceView: View {
     let raw: String
     /// A settled answer may use the plugin's tier-2 fence repair; a body still being written stays quiet code.
     var settled = false
+    var blockKey: String?
 
     var body: some View {
         switch GenuiFence.parse(raw, settled: settled) {
         case .spec(let spec):
-            GenuiBlockView(spec: spec)
+            GenuiBlockView(spec: spec, blockKey: blockKey)
         case .empty:
             EmptyView()
         case .writing:
@@ -116,30 +133,62 @@ private struct GenuiCodeView: View {
 public struct GenuiBlockView: View {
     @Environment(\.genuiTheme) private var theme
     @Environment(\.genuiAction) private var inheritedAction
+    @Environment(\.genuiInteractionStore) private var inheritedStore
+    @State private var localStore = GenuiInteractionStore()
+    @State private var localKey = GenuiBlockKey.make(itemID: "spec", fenceIndex: 0, raw: UUID().uuidString)
+    @Environment(\.genuiController) private var inheritedController
     let spec: GenuiSpec
     var customTheme: GenuiTheme?
     var onAction: GenuiActionHandler?
+    var blockKey: String?
 
-    public init(spec: GenuiSpec, theme: GenuiTheme? = nil, onAction: GenuiActionHandler? = nil) {
+    public init(spec: GenuiSpec, theme: GenuiTheme? = nil, blockKey: String? = nil, onAction: GenuiActionHandler? = nil) {
         self.spec = spec
         customTheme = theme
         self.onAction = onAction
+        self.blockKey = blockKey
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: spec.gap ?? 10) {
-            if let title = spec.title, !title.isEmpty {
+        let handler = onAction ?? inheritedAction
+        let store = inheritedStore ?? localStore
+        let controller = inheritedController ?? store.controller(forKey: blockKey ?? localKey, spec: spec)
+        let display = controller.resolvedSpec
+        VStack(alignment: .leading, spacing: display.gap ?? 10) {
+            if let title = display.title, !title.isEmpty {
                 Text(genuiInline(title))
                     .font(theme.fonts.font(.footnote).weight(.semibold))
                     .foregroundStyle(.secondary)
             }
-            ForEach(Array(spec.items.enumerated()), id: \.offset) { _, node in
-                GenuiNodeView(node: node)
+            ForEach(Array(display.items.enumerated()), id: \.offset) { index, node in
+                GenuiNodeView(node: node, path: "\(index)")
+            }
+            if let failure = controller.failure {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    GenuiNote(text: failure, icon: "exclamationmark.triangle")
+                    if controller.failedAction != nil {
+                        Button("Retry") {
+                            Task { await controller.retry(handler: handler) }
+                        }
+                        .buttonStyle(.plain)
+                        .font(theme.fonts.font(.footnote).weight(.semibold))
+                        .foregroundStyle(theme.accent)
+                        .disabled(handler == nil || controller.isSending)
+                        .accessibilityLabel("Retry sending the action")
+                    }
+                }
+            }
+            if controller.isSending {
+                Text("Sending…")
+                    .font(theme.fonts.font(.footnote))
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Sending")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .environment(\.genuiTheme, customTheme ?? theme)
-        .environment(\.genuiAction, onAction ?? inheritedAction)
+        .environment(\.genuiAction, handler)
+        .environment(\.genuiController, controller)
     }
 }
 
@@ -147,14 +196,21 @@ public struct GenuiBlockView: View {
 /// `enableWhen` keeps it on screen, dimmed, with the reason it waits. With no field state (nothing in the block is
 /// answered here yet) conditions are not read, and the node stays visible, as it does on the web without state.
 struct GenuiNodeView: View {
+    @Environment(\.genuiController) private var controller
     let node: GenuiNode
     var depth = 0
+    var path = ""
     var state: [String: GenuiValue]?
 
+    private func holds(_ when: GenuiWhen) -> Bool {
+        if let controller { return controller.evaluateWhen(when) }
+        return when.holds(in: state)
+    }
+
     var body: some View {
-        if let when = node.when, !when.holds(in: state) {
+        if let when = node.when, !holds(when) {
             EmptyView()
-        } else if let enableWhen = node.enableWhen, !enableWhen.holds(in: state) {
+        } else if let enableWhen = node.enableWhen, !holds(enableWhen) {
             VStack(alignment: .leading, spacing: 4) {
                 content.opacity(0.45).allowsHitTesting(false)
                 GenuiNote(text: node.disabledReason ?? "Waiting for another field", icon: "lock")
@@ -167,13 +223,13 @@ struct GenuiNodeView: View {
     @ViewBuilder private var content: some View {
         switch node.body {
         case .text(let text): GenuiTextView(text: text)
-        case .row(let row): GenuiRowView(row: row, depth: depth)
-        case .col(let col): GenuiColView(col: col, depth: depth)
-        case .grid(let grid): GenuiGridView(grid: grid, depth: depth)
-        case .card(let card): GenuiCardView(card: card, depth: depth)
+        case .row(let row): GenuiRowView(row: row, depth: depth, path: path)
+        case .col(let col): GenuiColView(col: col, depth: depth, path: path)
+        case .grid(let grid): GenuiGridView(grid: grid, depth: depth, path: path)
+        case .card(let card): GenuiCardView(card: card, depth: depth, path: path)
         case .stat(let stat): GenuiStatView(stat: stat)
-        case .list(let list): GenuiListView(list: list, depth: depth)
-        case .table(let table): GenuiTableView(table: table, depth: depth)
+        case .list(let list): GenuiListView(list: list, depth: depth, path: path)
+        case .table(let table): GenuiTableView(table: table, depth: depth, path: path)
         case .callout(let callout): GenuiCalloutView(callout: callout)
         case .badge(let badge): GenuiBadgeChip(label: badge.label, tone: badge.tone, icon: badge.icon)
         case .keyValue(let keyValue): GenuiKeyValueView(keyValue: keyValue)
@@ -197,6 +253,23 @@ struct GenuiNodeView: View {
         case .entityCard(let card): GenuiEntityCardView(card: card)
         case .xPost(let post): GenuiXPostView(post: post)
         case .linkedInPost(let post): GenuiLinkedInPostView(post: post)
+        case .button(let button): GenuiButtonView(node: button, path: path)
+        case .choices(let choices): GenuiChoicesView(node: choices, path: path)
+        case .input(let input): GenuiInputView(node: input, path: path)
+        case .textarea(let textarea): GenuiTextareaView(node: textarea, path: path)
+        case .editor(let editor): GenuiEditorView(node: editor, path: path)
+        case .select(let select): GenuiSelectView(node: select, path: path)
+        case .segmentedControl(let control): GenuiSegmentedControlView(node: control, path: path)
+        case .datePicker(let picker): GenuiDatePickerView(node: picker, path: path)
+        case .slider(let slider): GenuiSliderView(node: slider, path: path)
+        case .checkbox(let checkbox): GenuiCheckboxView(node: checkbox, path: path)
+        case .radio(let radio): GenuiRadioView(node: radio, path: path)
+        case .submit(let submit): GenuiSubmitView(node: submit, path: path)
+        case .tabs(let tabs): GenuiTabsView(node: tabs, depth: depth, path: path)
+        case .accordion(let accordion): GenuiAccordionView(node: accordion, depth: depth, path: path)
+        case .popover(let popover): GenuiPopoverView(node: popover)
+        case .copy(let copy): GenuiCopyView(node: copy)
+        case .link(let link): GenuiLinkView(node: link)
         case .unsupported(let type): GenuiUnsupportedView(type: type)
         }
     }
@@ -394,14 +467,22 @@ struct GenuiRowLayout: Layout {
     }
 }
 
+extension String {
+    /// A child node's path under this container's path.
+    func genuiChild(_ index: Int) -> String {
+        isEmpty ? "\(index)" : "\(self).\(index)"
+    }
+}
+
 struct GenuiRowView: View {
     let row: GenuiRow
     var depth = 0
+    var path = ""
 
     var body: some View {
         GenuiRowLayout(spacing: 8, justify: row.justify ?? .start, wrap: row.wrap, spacer: row.spacer) {
-            ForEach(Array(row.items.enumerated()), id: \.offset) { _, child in
-                GenuiNodeView(node: child, depth: depth + 1)
+            ForEach(Array(row.items.enumerated()), id: \.offset) { index, child in
+                GenuiNodeView(node: child, depth: depth + 1, path: path.genuiChild(index))
                     .layoutValue(key: GenuiRowItem.self, value: GenuiRowItem(percent: child.share, grows: child.grows))
             }
             if row.spacer {
@@ -431,11 +512,12 @@ extension GenuiNode {
 struct GenuiColView: View {
     let col: GenuiCol
     var depth = 0
+    var path = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: col.gap ?? 8) {
-            ForEach(Array(col.items.enumerated()), id: \.offset) { _, child in
-                GenuiNodeView(node: child, depth: depth + 1)
+            ForEach(Array(col.items.enumerated()), id: \.offset) { index, child in
+                GenuiNodeView(node: child, depth: depth + 1, path: path.genuiChild(index))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -445,11 +527,12 @@ struct GenuiColView: View {
 struct GenuiGridView: View {
     let grid: GenuiGrid
     var depth = 0
+    var path = ""
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: max(1, min(grid.cols, GenuiLimits.gridColumns))), alignment: .leading, spacing: 10) {
-            ForEach(Array(grid.items.enumerated()), id: \.offset) { _, child in
-                GenuiNodeView(node: child, depth: depth + 1)
+            ForEach(Array(grid.items.enumerated()), id: \.offset) { index, child in
+                GenuiNodeView(node: child, depth: depth + 1, path: path.genuiChild(index))
                     .gridCellColumns(min(max(child.span ?? 1, 1), max(1, grid.cols)))
             }
         }
@@ -463,6 +546,7 @@ struct GenuiCardView: View {
     @Environment(\.genuiTheme) private var theme
     let card: GenuiCard
     var depth = 0
+    var path = ""
 
     var body: some View {
         if card.items.isEmpty {
@@ -475,8 +559,8 @@ struct GenuiCardView: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let eyebrow = card.eyebrow { eyebrowText(eyebrow) }
                 if let title = card.title { titleText(title) }
-                ForEach(Array(card.items.enumerated()), id: \.offset) { _, child in
-                    GenuiNodeView(node: child, depth: depth + 1)
+                ForEach(Array(card.items.enumerated()), id: \.offset) { index, child in
+                    GenuiNodeView(node: child, depth: depth + 1, path: path.genuiChild(index))
                 }
             }
             .padding(14)
@@ -708,10 +792,11 @@ struct GenuiListView: View {
     @Environment(\.genuiTheme) private var theme
     let list: GenuiList
     var depth = 0
+    var path = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(list.items.enumerated()), id: \.offset) { _, item in
+            ForEach(Array(list.items.enumerated()), id: \.offset) { index, item in
                 switch item {
                 case .text(let text):
                     point(Text(genuiInline(text)))
@@ -723,7 +808,7 @@ struct GenuiListView: View {
                         }
                     })
                 case .node(let node):
-                    GenuiNodeView(node: node, depth: depth + 1)
+                    GenuiNodeView(node: node, depth: depth + 1, path: path.genuiChild(index))
                 }
             }
         }
@@ -745,6 +830,7 @@ struct GenuiTableView: View {
     @Environment(\.genuiTheme) private var theme
     let table: GenuiTable
     var depth = 0
+    var path = ""
     @State private var sort: Sort?
     @State private var expanded: Set<Int> = []
 
@@ -862,8 +948,8 @@ struct GenuiTableView: View {
         if !table.isGroupRow(row), let details = table.details.indices.contains(entry.index) ? table.details[entry.index] : nil, !details.isEmpty, expanded.contains(entry.index) {
             GridRow {
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(Array(details.enumerated()), id: \.offset) { _, node in
-                        GenuiNodeView(node: node, depth: depth + 1)
+                    ForEach(Array(details.enumerated()), id: \.offset) { index, node in
+                        GenuiNodeView(node: node, depth: depth + 1, path: "\(path).details[\(entry.index)].\(index)")
                     }
                 }
                 .padding(12)

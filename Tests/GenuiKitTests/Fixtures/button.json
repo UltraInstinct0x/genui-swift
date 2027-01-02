@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "type": "row",
+      "items": [
+        {
+          "type": "button",
+          "label": "Approve",
+          "tone": "primary",
+          "action": "approve"
+        },
+        {
+          "type": "button",
+          "label": "Reject",
+          "tone": "ghost",
+          "action": "reject"
+        }
+      ]
+    }
+  ]
+}
