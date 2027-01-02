@@ -54,10 +54,17 @@ The host passes the family and the two hooks:
   AppIntents or write files; the host bridges the action to its own App Intent / App Group queue. Without a handler (or
   with a disabled node or missing/invalid action name) the control draws disabled.
 - `family:` picks `views[family]` when the spec has it and falls back to the default `view` (or v1 `items`); `compact`
-  is true for `.small` unless overridden.
+  is true for `.small` unless overridden (bigger sizes step down ~10%, tighter gaps and line limits).
 - `GenuiWidgetTheme` mirrors `GenuiTheme` (accent, success, warning, danger, surface, wash, border, cornerRadius,
   fonts); set it with `.genuiWidgetTheme(_:)` or the `theme:` initializer. `GenuiWidgetFonts.system` / `.named(_:)` or
-  a custom resolver over `GenuiWidgetTextStyle`.
+  a custom resolver over `GenuiWidgetTextStyle`; `font(size:weight:)` keeps the host face at explicit hero/ring sizes.
+- Typography is scaled for Home Screen widgets: text `display` 36 bold, `h1` 28 heavy, `h2` 23 semibold, `h3` 19
+  semibold, `body` 16, `muted` 14, `caption` 12; stat hero 40 heavy, regular 29 semibold; stat labels are small-caps
+  (`caption2` semibold, secondary). Badges are filled tone capsules (`opacity 0.32`, semibold, 10/4 padding), bars are
+  10–18pt tall (default 11) with a translucent track and tone fill, rings centre their text proportionally to `size`,
+  and sparklines draw at 44–56pt (32–48pt compact) with a tone stroke and a soft area gradient.
+- WidgetKit's 16pt content margins supply the outer padding (the view's own `contentPadding` defaults to `0`); pass
+  `contentPadding: 16` if the host draws with `.contentMarginsDisabled()` or outside WidgetKit.
 
 ### Widget schema (v1 + v2)
 
@@ -80,11 +87,12 @@ Nodes (`type`):
 - **`image`** — `src`/`id`/`path`/`source`/`image` (required), `alt`, `circle`, `width`, `height`, `fit` (`fill`/`fit`),
   `cornerRadius`. **`avatar`** — `src`/`image`/`id`, `name`/`label`, `size` (default 36): a circular image crop whose
   missing-image placeholder shows the name's initial.
-- **`ring`** (alias `gauge`) — `value`/`total` (or `percent`, or `progress` as a 0–1 fraction), `label`, `tone`, `size`,
-  `thickness`/`lineWidth`, `text` (centre override; default is the percent).
-- **`bar`** — `value`/`total` (same aliases), `label`, `tone`, `height` (default 6), `showValue` (default: true when a
-  label is given). **`progress`** maps to `ring` when `variant` is `ring`, otherwise `bar`.
-- **`spark`** — `values` (or `data`/`points`, 2–30 numbers), `label`, `tone`, `height`.
+- **`ring`** (alias `gauge`) — `value`/`total` (or `percent`, or `progress` as a 0–1 fraction), `label`, `tone`, `size`
+  (32–180, default 72), `thickness`/`lineWidth` (2–20, default 8), `text` (centre override; default is the percent).
+- **`bar`** — `value`/`total` (same aliases), `label`, `tone`, `height` (clamped to 10–18, default 11), `showValue`
+  (default: true when a label is given). **`progress`** maps to `ring` when `variant` is `ring`, otherwise `bar`.
+- **`spark`** — `values` (or `data`/`points`, 2–30 numbers), `label`, `tone`, `height` (clamped to 44–56, or 32–48 in
+  `.small`; default 48/36).
 - **`button`** — `label`, `icon` (SF Symbol), `id`, `action`/`name` (validated `[A-Za-z0-9_.-]{1,64}`; falls back to
   `id`), `payload` (object), `tone`, `style` (`filled` default, `outline`, `plain`), `disabled`/`enabled`.
 - **`toggle`** (alias `switch`) — `label`, `value`/`on`/`checked` (initial state, default false), `id`, `action`/`name`,

@@ -425,8 +425,8 @@ public struct GenuiWidgetReader {
             total: total,
             label: f.string("label", limit: GenuiWidgetLimits.label) ?? f.string("caption", limit: GenuiWidgetLimits.label),
             tone: f.tone("tone"),
-            size: f.number("size", 32...160) ?? f.number("diameter", 32...160),
-            thickness: f.number("thickness", 2...18) ?? f.number("lineWidth", 2...18) ?? f.number("stroke", 2...18),
+            size: f.number("size", 32...180) ?? f.number("diameter", 32...180),
+            thickness: f.number("thickness", 2...20) ?? f.number("lineWidth", 2...20) ?? f.number("stroke", 2...20),
             text: f.string("text", limit: 32) ?? f.string("valueLabel", limit: 32)
         )
     }
@@ -440,7 +440,7 @@ public struct GenuiWidgetReader {
             total: total,
             label: label,
             tone: f.tone("tone"),
-            height: f.number("height", 2...24),
+            height: f.number("height", 10...18),
             showValue: showValue
         )
     }

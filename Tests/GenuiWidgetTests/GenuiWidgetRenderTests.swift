@@ -233,6 +233,17 @@ final class GenuiWidgetRenderTests: XCTestCase {
         draw(GenuiWidgetView(spec: parsed).genuiWidgetTheme(theme), named: "theme-environment")
     }
 
+    func testWidgetTypographyScale() {
+        XCTAssertEqual(GenuiWidgetTextStyle.largeTitle.pointSize, 40)
+        XCTAssertEqual(GenuiWidgetTextStyle.title.pointSize, 36)
+        XCTAssertEqual(GenuiWidgetTextStyle.title2.pointSize, 28)
+        XCTAssertEqual(GenuiWidgetTextStyle.title3.pointSize, 23)
+        XCTAssertEqual(GenuiWidgetTextStyle.headline.pointSize, 19)
+        XCTAssertEqual(GenuiWidgetTextStyle.body.pointSize, 16)
+        XCTAssertEqual(GenuiWidgetTextStyle.footnote.pointSize, 14)
+        XCTAssertEqual(GenuiWidgetTextStyle.caption.pointSize, 12)
+    }
+
     @MainActor
     func testSparklinePointsStayFiniteForFlatSeries() {
         let box = CGSize(width: 96, height: 24)

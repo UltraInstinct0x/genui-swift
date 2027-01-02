@@ -20,10 +20,14 @@ import SwiftUI
 /// The host passes the widget family; a spec may give each family its own `views.small/medium/large` and falls back
 /// to its default `view` (or v1 `items`). When `spec.containerBackground` is true the background belongs to the
 /// container (see `GenuiWidgetBackgroundView`); otherwise the view paints it itself.
+///
+/// WidgetKit's default content margins (`16pt`) are the widget's outer padding; pass `contentPadding: 16` only when
+/// the host draws with `.contentMarginsDisabled()` or outside WidgetKit.
 public struct GenuiWidgetView: View {
     private let spec: GenuiWidgetSpec
     private let family: GenuiWidgetFamily
     private let compact: Bool
+    private let contentPadding: CGFloat
     private let themeOverride: GenuiWidgetTheme?
     private let images: GenuiWidgetImageProvider
     private let onAction: GenuiWidgetActionHandler?
@@ -32,7 +36,8 @@ public struct GenuiWidgetView: View {
     /// - Parameters:
     ///   - spec: The widget's resolved spec.
     ///   - family: The widget family being drawn; picks `views[family]` and defaults `compact` for `.small`.
-    ///   - compact: Overrides the small-family compaction (fewer top-level nodes, tighter gaps).
+    ///   - compact: Overrides the small-family compaction (tighter type, gaps and line limits).
+    ///   - contentPadding: Padding inside the view; `0` by default because WidgetKit supplies its own content margins.
     ///   - theme: An explicit theme; nil reads the environment's `genuiWidgetTheme` (default `.default`).
     ///   - images: Resolves image ids/paths for `image`/`avatar` nodes and image backgrounds.
     ///   - onAction: Receives presses on `button` and `toggle` nodes; without one those controls draw disabled.
@@ -40,6 +45,7 @@ public struct GenuiWidgetView: View {
         spec: GenuiWidgetSpec,
         family: GenuiWidgetFamily = .medium,
         compact: Bool? = nil,
+        contentPadding: CGFloat = 0,
         theme: GenuiWidgetTheme? = nil,
         images: @escaping GenuiWidgetImageProvider = { _ in nil },
         onAction: GenuiWidgetActionHandler? = nil
@@ -47,6 +53,7 @@ public struct GenuiWidgetView: View {
         self.spec = spec
         self.family = family
         self.compact = compact ?? (family == .small)
+        self.contentPadding = max(0, contentPadding)
         self.themeOverride = theme
         self.images = images
         self.onAction = onAction
@@ -64,12 +71,13 @@ public struct GenuiWidgetView: View {
         let shown = compact ? Array(items.prefix(3)) : items
         let background = spec.background(for: family)
         let paintsBackground = background != nil && !spec.containerBackground
-        VStack(alignment: .leading, spacing: CGFloat(spec.gap(for: family) ?? (compact ? 4 : 6))) {
+        VStack(alignment: .leading, spacing: CGFloat(spec.gap(for: family) ?? (compact ? 6 : 8))) {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, node in
                 GenuiWidgetNodeView(node: node, context: context)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(contentPadding)
         .background {
             if paintsBackground, let background {
                 GenuiWidgetBackgroundView(background: background, theme: theme, images: images)
@@ -97,17 +105,11 @@ struct GenuiWidgetNodeView: View {
     var body: some View {
         switch node.body {
         case let .text(content, size, align, tone, mono):
-            Text(content)
-                .font(textFont(size, mono: mono))
-                .foregroundStyle((tone ?? .neutral).color(in: theme))
-                .multilineTextAlignment(alignment(align))
-                .lineLimit(compact ? 2 : 3)
-                .minimumScaleFactor(0.75)
-                .frame(maxWidth: .infinity, alignment: frameAlignment(align))
+            textView(content: content, size: size, align: align, tone: tone, mono: mono)
         case let .row(items, justify):
             row(items, justify: justify)
         case let .col(items, gap):
-            VStack(alignment: .leading, spacing: CGFloat(gap ?? 4)) {
+            VStack(alignment: .leading, spacing: CGFloat(gap ?? (compact ? 4 : 6))) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, child in
                     GenuiWidgetNodeView(node: child, context: context)
                 }
@@ -147,8 +149,8 @@ struct GenuiWidgetNodeView: View {
 
     // MARK: Layout
 
-    @ViewBuilder private func row(_ items: [GenuiWidgetNode], justify: GenuiWidgetBody.Justify?) -> some View {
-        HStack(alignment: .center, spacing: 6) {
+    private func row(_ items: [GenuiWidgetNode], justify: GenuiWidgetBody.Justify?) -> some View {
+        HStack(alignment: .center, spacing: compact ? 6 : 8) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, child in
                 GenuiWidgetNodeView(node: child, context: context)
                 if justify == .between, index < items.count - 1 { Spacer(minLength: 2) }
@@ -157,14 +159,14 @@ struct GenuiWidgetNodeView: View {
         .frame(maxWidth: .infinity, alignment: hAlignment(justify))
     }
 
-    @ViewBuilder private func grid(_ items: [GenuiWidgetNode], cols: Int) -> some View {
+    private func grid(_ items: [GenuiWidgetNode], cols: Int) -> some View {
         let width = max(1, cols)
         let rows = stride(from: 0, to: items.count, by: width).map { start in
             Array(items[start..<min(start + width, items.count)])
         }
-        VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(alignment: .top, spacing: 6) {
+                HStack(alignment: .top, spacing: 8) {
                     ForEach(Array(row.enumerated()), id: \.offset) { _, child in
                         GenuiWidgetNodeView(node: child, context: context)
                             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -174,19 +176,20 @@ struct GenuiWidgetNodeView: View {
         }
     }
 
-    @ViewBuilder private func card(
+    private func card(
         title: String?, eyebrow: String?, tone: GenuiWidgetTone?, items: [GenuiWidgetNode]
     ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             if let eyebrow, !eyebrow.isEmpty {
                 Text(eyebrow.uppercased())
                     .font(theme.fonts.font(.caption2).weight(.semibold))
+                    .kerning(0.5)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             if let title, !title.isEmpty {
                 Text(title)
-                    .font(theme.fonts.font(.caption).weight(.semibold))
+                    .font(theme.fonts.font(size: 16, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -194,7 +197,7 @@ struct GenuiWidgetNodeView: View {
                 GenuiWidgetNodeView(node: child, context: context)
             }
         }
-        .padding(7)
+        .padding(compact ? 10 : 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.surface, in: RoundedRectangle(cornerRadius: theme.cornerRadius, style: .continuous))
         .overlay {
@@ -203,122 +206,177 @@ struct GenuiWidgetNodeView: View {
         }
     }
 
+    // MARK: Text
+
+    private func textView(
+        content: String,
+        size: GenuiWidgetBody.TextSize,
+        align: GenuiWidgetBody.Align?,
+        tone: GenuiWidgetTone?,
+        mono: Bool
+    ) -> some View {
+        let spec = textSpec(size)
+        let base = theme.fonts.font(size: spec.size, weight: spec.weight)
+        let font = (mono || size == .display || size == .h1) ? base.monospacedDigit() : base
+        return Text(content)
+            .font(font)
+            .tracking(spec.tracking)
+            .foregroundStyle((tone ?? .neutral).color(in: theme))
+            .multilineTextAlignment(alignment(align))
+            .lineLimit(compact ? 2 : 3)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, alignment: frameAlignment(align))
+    }
+
+    private struct TypeSpec {
+        let size: CGFloat
+        let weight: Font.Weight
+        let tracking: CGFloat
+    }
+
+    private func textSpec(_ size: GenuiWidgetBody.TextSize) -> TypeSpec {
+        switch size {
+        case .display: TypeSpec(size: compact ? 32 : 36, weight: .bold, tracking: compact ? -0.6 : -0.9)
+        case .h1: TypeSpec(size: compact ? 25 : 28, weight: .heavy, tracking: compact ? -0.4 : -0.6)
+        case .h2: TypeSpec(size: compact ? 21 : 23, weight: .semibold, tracking: -0.35)
+        case .h3: TypeSpec(size: compact ? 18 : 19, weight: .semibold, tracking: -0.2)
+        case .body: TypeSpec(size: 16, weight: .regular, tracking: 0)
+        case .muted: TypeSpec(size: 14, weight: .regular, tracking: 0)
+        case .caption: TypeSpec(size: 12, weight: .medium, tracking: 0.25)
+        }
+    }
+
     // MARK: Display
 
-    @ViewBuilder private func stat(
-        label: String, value: String, delta: String?, spark: [Double]?, hero: Bool
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+    private func stat(label: String, value: String, delta: String?, spark: [Double]?, hero: Bool) -> some View {
+        let valueSize: CGFloat = hero ? (compact ? 36 : 40) : (compact ? 26 : 29)
+        let valueWeight: Font.Weight = hero ? .heavy : .semibold
+        let valueTracking: CGFloat = hero ? (compact ? -0.8 : -1.1) : -0.5
+        return VStack(alignment: .leading, spacing: hero ? 2 : 1) {
             Text(label)
-                .font(theme.fonts.font(.caption2))
+                .font(theme.fonts.font(.caption2).weight(.semibold))
+                .textCase(.uppercase)
+                .kerning(0.5)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                .minimumScaleFactor(0.75)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(value)
-                    .font(theme.fonts.font(hero ? .title3 : .headline).weight(.semibold).monospacedDigit())
+                    .font(theme.fonts.font(size: valueSize, weight: valueWeight).monospacedDigit())
+                    .tracking(valueTracking)
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.55)
+                    .minimumScaleFactor(0.45)
                 if let delta, !delta.isEmpty {
                     Text(delta)
-                        .font(theme.fonts.font(.caption2).weight(.medium))
+                        .font(theme.fonts.font(size: 13, weight: .semibold).monospacedDigit())
                         .foregroundStyle(delta.hasPrefix("-") ? theme.danger : theme.success)
                         .lineLimit(1)
                 }
             }
             if let spark, spark.count >= 2 {
-                GenuiWidgetSparkline(values: spark, line: theme.accent)
-                    .frame(height: compact ? 10 : 14)
+                GenuiWidgetSparkline(values: spark, line: theme.accent, lineWidth: compact ? 2 : 2.4)
+                    .frame(height: compact ? 18 : 24)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 1)
+                    .padding(.top, 3)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder private func badge(label: String, tone: GenuiWidgetTone?, icon: String?) -> some View {
+    private func badge(label: String, tone: GenuiWidgetTone?, icon: String?) -> some View {
         let color = (tone ?? .accent).color(in: theme)
-        HStack(spacing: 3) {
+        let textColor: Color = switch tone ?? .accent {
+        case .warning, .danger: color
+        default: .primary
+        }
+        return HStack(spacing: 4) {
             if let icon, !icon.isEmpty {
                 Image(systemName: icon)
-                    .font(theme.fonts.font(.caption2))
+                    .font(theme.fonts.font(size: 11, weight: .semibold))
             }
             Text(label)
-                .font(theme.fonts.font(.caption2).weight(.medium))
+                .font(theme.fonts.font(size: 12, weight: .semibold))
+                .tracking(0.2)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.75)
         }
-        .foregroundStyle(color)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 2)
-        .background(color.opacity(0.15), in: Capsule())
+        .foregroundStyle(textColor)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(color.opacity(0.32), in: Capsule())
+        .overlay {
+            Capsule().strokeBorder(color.opacity(0.28), lineWidth: 0.5)
+        }
     }
 
-    @ViewBuilder private func callout(title: String?, content: String, tone: GenuiWidgetTone) -> some View {
+    private func callout(title: String?, content: String, tone: GenuiWidgetTone) -> some View {
         let color = tone.color(in: theme)
-        HStack(alignment: .top, spacing: 6) {
+        return HStack(alignment: .top, spacing: 8) {
             Image(systemName: Self.symbol(tone))
-                .font(theme.fonts.font(.caption))
+                .font(theme.fonts.font(size: 14, weight: .semibold))
                 .foregroundStyle(color)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 if let title, !title.isEmpty {
                     Text(title)
-                        .font(theme.fonts.font(.caption).weight(.semibold))
+                        .font(theme.fonts.font(size: 14, weight: .semibold))
                         .lineLimit(1)
                 }
                 Text(content)
-                    .font(theme.fonts.font(.caption))
+                    .font(theme.fonts.font(size: 14, weight: .regular))
                     .foregroundStyle(.primary)
-                    .lineLimit(compact ? 2 : 3)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(compact ? 2 : 4)
+                    .minimumScaleFactor(0.75)
             }
         }
-        .padding(7)
+        .padding(compact ? 10 : 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: theme.cornerRadius, style: .continuous))
+        .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: theme.cornerRadius, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: theme.cornerRadius, style: .continuous)
-                .strokeBorder(color.opacity(0.25), lineWidth: 0.5)
+                .strokeBorder(color.opacity(0.28), lineWidth: 0.5)
         }
     }
 
-    @ViewBuilder private func keyValue(_ pairs: [GenuiWidgetBody.Pair]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func keyValue(_ pairs: [GenuiWidgetBody.Pair]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(pair.key)
-                        .font(theme.fonts.font(.caption2))
+                        .font(theme.fonts.font(.footnote).weight(.medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     Text(pair.value)
-                        .font(theme.fonts.font(.caption2).weight(.medium))
+                        .font(theme.fonts.font(.footnote).weight(.semibold).monospacedDigit())
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.75)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder private func list(_ items: [GenuiWidgetBody.ListItem]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func list(_ items: [GenuiWidgetBody.ListItem]) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 switch item {
                 case .text(let text):
-                    HStack(alignment: .top, spacing: 4) {
-                        Text("•").font(theme.fonts.font(.caption2)).foregroundStyle(.secondary)
+                    HStack(alignment: .top, spacing: 5) {
+                        Text("•")
+                            .font(theme.fonts.font(.footnote).weight(.semibold))
+                            .foregroundStyle(.secondary)
                         Text(text)
-                            .font(theme.fonts.font(.caption))
+                            .font(theme.fonts.font(.footnote))
                             .lineLimit(compact ? 2 : 3)
                     }
                 case .entry(let title, let desc):
-                    VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 1) {
                         Text(title)
-                            .font(theme.fonts.font(.caption).weight(.medium))
+                            .font(theme.fonts.font(.footnote).weight(.semibold))
                             .lineLimit(1)
                         if let desc, !desc.isEmpty {
                             Text(desc)
-                                .font(theme.fonts.font(.caption2))
+                                .font(theme.fonts.font(.caption))
                                 .foregroundStyle(.secondary)
                                 .lineLimit(compact ? 2 : 3)
                         }
@@ -329,23 +387,26 @@ struct GenuiWidgetNodeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder private func divider(_ label: String?) -> some View {
-        if let label, !label.isEmpty {
-            HStack(spacing: 6) {
-                line
-                Text(label)
-                    .font(theme.fonts.font(.caption2))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+    private func divider(_ label: String?) -> some View {
+        Group {
+            if let label, !label.isEmpty {
+                HStack(spacing: 8) {
+                    line
+                    Text(label)
+                        .font(theme.fonts.font(.caption2).weight(.semibold))
+                        .kerning(0.4)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    line
+                }
+            } else {
                 line
             }
-        } else {
-            line
         }
     }
 
     private var line: some View {
-        Rectangle().fill(theme.border).frame(height: 0.5).frame(maxWidth: .infinity)
+        Rectangle().fill(theme.border).frame(height: 0.75).frame(maxWidth: .infinity)
     }
 
     // MARK: Images
@@ -406,11 +467,11 @@ struct GenuiWidgetNodeView: View {
                 Rectangle().fill(theme.wash)
                 if circle, let alt, let first = alt.trimmingCharacters(in: .whitespacesAndNewlines).first {
                     Text(String(first).uppercased())
-                        .font(theme.fonts.font(.caption).weight(.semibold))
+                        .font(theme.fonts.font(.headline).weight(.semibold))
                         .foregroundStyle(.secondary)
                 } else {
                     Image(systemName: circle ? "person.fill" : "photo")
-                        .font(theme.fonts.font(.caption2))
+                        .font(theme.fonts.font(.footnote))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -419,7 +480,6 @@ struct GenuiWidgetNodeView: View {
 
     // MARK: Figures
 
-    @ViewBuilder
     private func ring(
         value: Double,
         total: Double,
@@ -430,14 +490,15 @@ struct GenuiWidgetNodeView: View {
         text: String?
     ) -> some View {
         let fraction = total > 0 ? min(1, max(0, value / total)) : 0
-        let side = CGFloat(size ?? 64)
-        let line = CGFloat(thickness ?? 7)
+        let side = CGFloat(size ?? 72)
+        let line = CGFloat(thickness ?? 8)
         let color = (tone ?? .accent).color(in: theme)
         let center = Self.nonEmpty(text) ?? Self.percentText(value: value, total: total)
-        VStack(spacing: 4) {
+        let centerSize = min(52, max(18, side * 0.34))
+        return VStack(spacing: 4) {
             ZStack {
                 Circle()
-                    .stroke(Color.primary.opacity(0.08), lineWidth: line)
+                    .stroke(Color.primary.opacity(0.16), lineWidth: line)
                 if fraction > 0 {
                     Circle()
                         .trim(from: 0, to: CGFloat(fraction))
@@ -445,11 +506,12 @@ struct GenuiWidgetNodeView: View {
                         .rotationEffect(.degrees(-90))
                 }
                 Text(center)
-                    .font(theme.fonts.font(.title3).weight(.bold).monospacedDigit())
+                    .font(theme.fonts.font(size: centerSize, weight: .heavy).monospacedDigit())
+                    .tracking(-0.5)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .frame(maxWidth: max(12, side - line * 2 - 4))
+                    .minimumScaleFactor(0.45)
+                    .frame(maxWidth: max(16, side - line * 2 - 8))
             }
             .frame(width: side, height: side)
             .accessibilityElement(children: .ignore)
@@ -457,7 +519,7 @@ struct GenuiWidgetNodeView: View {
             .accessibilityValue(Self.percentText(value: value, total: total))
             if let label, !label.isEmpty {
                 Text(label)
-                    .font(theme.fonts.font(.caption2))
+                    .font(theme.fonts.font(.caption).weight(.medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -465,7 +527,6 @@ struct GenuiWidgetNodeView: View {
         }
     }
 
-    @ViewBuilder
     private func bar(
         value: Double,
         total: Double,
@@ -476,20 +537,21 @@ struct GenuiWidgetNodeView: View {
     ) -> some View {
         let fraction = total > 0 ? min(1, max(0, value / total)) : 0
         let color = (tone ?? .accent).color(in: theme)
-        let trackHeight = CGFloat(height ?? 6)
-        VStack(alignment: .leading, spacing: 4) {
+        let trackHeight = CGFloat(height ?? 11)
+        return VStack(alignment: .leading, spacing: 5) {
             if (label?.isEmpty == false) || showValue {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     if let label, !label.isEmpty {
                         Text(label)
-                            .font(theme.fonts.font(.caption2))
-                            .foregroundStyle(.secondary)
+                            .font(theme.fonts.font(size: 12, weight: .medium))
+                            .foregroundStyle(Color.primary.opacity(0.88))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
                     Spacer(minLength: 2)
                     if showValue {
                         Text(Self.percentText(value: value, total: total))
-                            .font(theme.fonts.font(.caption2).weight(.semibold).monospacedDigit())
+                            .font(theme.fonts.font(size: 12, weight: .semibold).monospacedDigit())
                             .foregroundStyle(.primary)
                             .lineLimit(1)
                     }
@@ -498,11 +560,20 @@ struct GenuiWidgetNodeView: View {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color.primary.opacity(0.08))
-                        .overlay(Capsule().strokeBorder(theme.border.opacity(0.6), lineWidth: 0.5))
+                        .fill(Color.primary.opacity(0.16))
+                        .overlay(Capsule().strokeBorder(theme.border.opacity(0.45), lineWidth: 0.5))
                     if fraction > 0 {
                         Capsule()
                             .fill(color)
+                            .overlay {
+                                Capsule().fill(
+                                    LinearGradient(
+                                        colors: [Color.white.opacity(0.24), Color.white.opacity(0.02)],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                            }
                             .frame(width: max(0, geometry.size.width * CGFloat(fraction)))
                     }
                 }
@@ -515,18 +586,21 @@ struct GenuiWidgetNodeView: View {
         .accessibilityValue(Self.percentText(value: value, total: total))
     }
 
-    @ViewBuilder
     private func sparkView(values: [Double], label: String?, tone: GenuiWidgetTone?, height: Double?) -> some View {
         let color = (tone ?? .accent).color(in: theme)
-        VStack(alignment: .leading, spacing: 2) {
+        let requested = CGFloat(height ?? (compact ? 36 : 48))
+        let minHeight: CGFloat = compact ? 32 : 44
+        let maxHeight: CGFloat = compact ? 48 : 56
+        let resolved = min(maxHeight, max(minHeight, requested))
+        return VStack(alignment: .leading, spacing: 3) {
             if let label, !label.isEmpty {
                 Text(label)
-                    .font(theme.fonts.font(.caption2))
+                    .font(theme.fonts.font(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            GenuiWidgetSparkline(values: values, line: color)
-                .frame(height: CGFloat(height ?? 28))
+            GenuiWidgetSparkline(values: values, line: color, lineWidth: compact ? 2.2 : 2.8)
+                .frame(height: resolved)
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
         }
@@ -537,7 +611,6 @@ struct GenuiWidgetNodeView: View {
 
     // MARK: Actions
 
-    @ViewBuilder
     private func button(
         label: String,
         icon: String?,
@@ -553,40 +626,54 @@ struct GenuiWidgetNodeView: View {
         let colors = buttonColors(tone: tone, style: style)
         let fill = colors.fill
         let foreground = colors.foreground
-        let shape = RoundedRectangle(cornerRadius: min(10, theme.cornerRadius), style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: min(14, max(10, theme.cornerRadius)), style: .continuous)
         let maxWidth: CGFloat? = style == .plain ? nil : .infinity
-        Button {
+        return Button {
             guard actionable, let action = makeAction(id: id, name: name, payload: payload, kind: .button) else { return }
             context.onAction?(action)
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 if let icon, !icon.isEmpty {
                     Image(systemName: icon)
-                        .font(theme.fonts.font(.caption2).weight(.semibold))
+                        .font(theme.fonts.font(size: 12, weight: .semibold))
                 }
                 Text(label)
-                    .font(theme.fonts.font(.caption).weight(.semibold))
+                    .font(theme.fonts.font(size: 13, weight: .semibold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .minimumScaleFactor(0.7)
             }
             .foregroundStyle(foreground)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
             .frame(maxWidth: maxWidth, alignment: .center)
             .background(fill, in: shape)
             .overlay {
                 if style == .outline {
-                    shape.strokeBorder(color.opacity(0.45), lineWidth: 0.75)
+                    shape.strokeBorder(color.opacity(0.5), lineWidth: 0.75)
                 }
             }
         }
         .buttonStyle(GenuiWidgetPressStyle())
         .disabled(!actionable)
-        .opacity(actionable ? 1 : 0.45)
+        .opacity(actionable ? 1 : 0.72)
         .accessibilityLabel(label)
     }
 
-    @ViewBuilder
+    private func buttonColors(tone: GenuiWidgetTone?, style: GenuiWidgetButtonStyle) -> (fill: Color, foreground: Color) {
+        let color = (tone ?? .accent).color(in: theme)
+        switch style {
+        case .filled:
+            if tone == .neutral {
+                return (Color.white.opacity(0.92), Color.black.opacity(0.82))
+            }
+            return (color, tone == .warning ? Color.black.opacity(0.8) : Color.white)
+        case .outline:
+            return (color.opacity(0.16), color)
+        case .plain:
+            return (Color.clear, color)
+        }
+    }
+
     private func toggle(
         label: String,
         on: Bool,
@@ -598,13 +685,13 @@ struct GenuiWidgetNodeView: View {
     ) -> some View {
         let color = (tone ?? .accent).color(in: theme)
         let actionable = !disabled && name != nil && context.onAction != nil
-        Button {
+        return Button {
             guard actionable, let action = makeAction(id: id, name: name, payload: payload, kind: .toggle, value: !on) else { return }
             context.onAction?(action)
         } label: {
             HStack(spacing: 6) {
                 Text(label)
-                    .font(theme.fonts.font(.caption).weight(.medium))
+                    .font(theme.fonts.font(size: 14, weight: .medium))
                     .foregroundStyle(.primary)
                     .lineLimit(compact ? 1 : 2)
                     .minimumScaleFactor(0.8)
@@ -616,38 +703,23 @@ struct GenuiWidgetNodeView: View {
         }
         .buttonStyle(GenuiWidgetPressStyle())
         .disabled(!actionable)
-        .opacity(actionable ? 1 : 0.45)
+        .opacity(actionable ? 1 : 0.72)
         .accessibilityLabel(label)
         .accessibilityValue(on ? "On" : "Off")
-    }
-
-    private func buttonColors(tone: GenuiWidgetTone?, style: GenuiWidgetButtonStyle) -> (fill: Color, foreground: Color) {
-        let color = (tone ?? .accent).color(in: theme)
-        switch style {
-        case .filled:
-            if tone == .neutral {
-                return (Color.primary.opacity(0.12), Color.primary)
-            }
-            return (color, tone == .warning ? Color.black.opacity(0.8) : Color.white)
-        case .outline:
-            return (color.opacity(0.10), color)
-        case .plain:
-            return (Color.clear, color)
-        }
     }
 
     private func switchTrack(on: Bool, color: Color) -> some View {
         ZStack(alignment: on ? .trailing : .leading) {
             Capsule()
-                .fill(on ? color : Color.primary.opacity(0.18))
-                .frame(width: 30, height: 18)
+                .fill(on ? color : Color.primary.opacity(0.2))
+                .frame(width: 34, height: 20)
             Circle()
                 .fill(Color.white)
-                .frame(width: 14, height: 14)
+                .frame(width: 16, height: 16)
                 .padding(2)
-                .shadow(color: Color.black.opacity(0.18), radius: 1, x: 0, y: 0.5)
+                .shadow(color: Color.black.opacity(0.2), radius: 1, x: 0, y: 0.5)
         }
-        .frame(width: 30, height: 18)
+        .frame(width: 34, height: 20)
         .accessibilityHidden(true)
     }
 
@@ -698,19 +770,6 @@ struct GenuiWidgetNodeView: View {
         case .end: .trailing
         default: .leading
         }
-    }
-
-    private func textFont(_ size: GenuiWidgetBody.TextSize, mono: Bool) -> Font {
-        let font: Font = switch size {
-        case .display: theme.fonts.font(.title2).weight(.bold)
-        case .h1: theme.fonts.font(.title3).weight(.semibold)
-        case .h2: theme.fonts.font(.headline).weight(.semibold)
-        case .h3: theme.fonts.font(.subheadline).weight(.semibold)
-        case .body: theme.fonts.font(.subheadline)
-        case .muted: theme.fonts.font(.footnote)
-        case .caption: theme.fonts.font(.caption)
-        }
-        return mono ? font.monospaced() : font
     }
 
     private static func symbol(_ tone: GenuiWidgetTone) -> String {
