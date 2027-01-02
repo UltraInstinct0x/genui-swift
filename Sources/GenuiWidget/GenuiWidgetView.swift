@@ -65,7 +65,8 @@ public struct GenuiWidgetView: View {
             compact: compact,
             theme: theme,
             images: images,
-            onAction: onAction
+            onAction: onAction,
+            inTile: false
         )
         let items = spec.items(for: family)
         let shown = compact ? Array(items.prefix(3)) : items
@@ -92,6 +93,14 @@ struct GenuiWidgetRenderContext {
     let theme: GenuiWidgetTheme
     let images: GenuiWidgetImageProvider
     let onAction: GenuiWidgetActionHandler?
+    /// True inside a nested card/tile: regular stats read as compact horizontal value + label rows.
+    var inTile = false
+
+    func enteringTile() -> GenuiWidgetRenderContext {
+        var copy = self
+        copy.inTile = true
+        return copy
+    }
 }
 
 struct GenuiWidgetNodeView: View {
@@ -134,6 +143,8 @@ struct GenuiWidgetNodeView: View {
             Spacer(minLength: 0)
         case let .image(source, alt, circle, width, height, fit, cornerRadius):
             imageNode(source: source, alt: alt, circle: circle, width: width, height: height, fit: fit, cornerRadius: cornerRadius)
+        case let .glyph(name, tone, size, cornerRadius, tile, label):
+            glyphNode(name: name, tone: tone, size: size, cornerRadius: cornerRadius, tile: tile, label: label)
         case let .ring(value, total, label, tone, size, thickness, text):
             ring(value: value, total: total, label: label, tone: tone, size: size, thickness: thickness, text: text)
         case let .bar(value, total, label, tone, height, showValue):
@@ -179,7 +190,10 @@ struct GenuiWidgetNodeView: View {
     private func card(
         title: String?, eyebrow: String?, tone: GenuiWidgetTone?, items: [GenuiWidgetNode]
     ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let radius = min(18, max(12, theme.cornerRadius + 2))
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let tileContext = context.enteringTile()
+        return VStack(alignment: .leading, spacing: 5) {
             if let eyebrow, !eyebrow.isEmpty {
                 Text(eyebrow.uppercased())
                     .font(theme.fonts.font(.caption2).weight(.semibold))
@@ -194,15 +208,13 @@ struct GenuiWidgetNodeView: View {
                     .minimumScaleFactor(0.8)
             }
             ForEach(Array(items.enumerated()), id: \.offset) { _, child in
-                GenuiWidgetNodeView(node: child, context: context)
+                GenuiWidgetNodeView(node: child, context: tileContext)
             }
         }
         .padding(compact ? 10 : 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: theme.cornerRadius, style: .continuous))
+        .background(theme.tileFill, in: shape)
         .overlay {
-            RoundedRectangle(cornerRadius: theme.cornerRadius, style: .continuous)
-                .strokeBorder(tone.map { $0.color(in: theme).opacity(0.35) } ?? theme.border, lineWidth: 0.5)
+            shape.strokeBorder(tone.map { $0.color(in: theme).opacity(0.35) } ?? theme.tileBorder, lineWidth: 0.75)
         }
     }
 
@@ -236,7 +248,7 @@ struct GenuiWidgetNodeView: View {
 
     private func textSpec(_ size: GenuiWidgetBody.TextSize) -> TypeSpec {
         switch size {
-        case .display: TypeSpec(size: compact ? 32 : 36, weight: .bold, tracking: compact ? -0.6 : -0.9)
+        case .display: TypeSpec(size: compact ? 32 : 36, weight: .heavy, tracking: compact ? -0.6 : -0.9)
         case .h1: TypeSpec(size: compact ? 25 : 28, weight: .heavy, tracking: compact ? -0.4 : -0.6)
         case .h2: TypeSpec(size: compact ? 21 : 23, weight: .semibold, tracking: -0.35)
         case .h3: TypeSpec(size: compact ? 18 : 19, weight: .semibold, tracking: -0.2)
@@ -248,37 +260,66 @@ struct GenuiWidgetNodeView: View {
 
     // MARK: Display
 
+    private func statLabel(_ label: String) -> some View {
+        Text(label)
+            .font(theme.fonts.font(.caption2).weight(.semibold))
+            .textCase(.uppercase)
+            .kerning(0.5)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+    }
+
+    private func statValue(_ value: String, size: CGFloat, weight: Font.Weight, tracking: CGFloat) -> some View {
+        Text(value)
+            .font(theme.fonts.font(size: size, weight: weight).monospacedDigit())
+            .tracking(tracking)
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.45)
+    }
+
+    private func statDelta(_ delta: String) -> some View {
+        Text(delta)
+            .font(theme.fonts.font(size: 13, weight: .semibold).monospacedDigit())
+            .foregroundStyle(delta.hasPrefix("-") ? theme.danger : theme.success)
+            .lineLimit(1)
+    }
+
+    private func statValueSize(hero: Bool) -> CGFloat {
+        if hero { return compact ? 36 : 40 }
+        if context.inTile { return compact ? 24 : 26 }
+        return compact ? 26 : 29
+    }
+
+    @ViewBuilder
     private func stat(label: String, value: String, delta: String?, spark: [Double]?, hero: Bool) -> some View {
-        let valueSize: CGFloat = hero ? (compact ? 36 : 40) : (compact ? 26 : 29)
+        let valueSize = statValueSize(hero: hero)
         let valueWeight: Font.Weight = hero ? .heavy : .semibold
-        let valueTracking: CGFloat = hero ? (compact ? -0.8 : -1.1) : -0.5
-        return VStack(alignment: .leading, spacing: hero ? 2 : 1) {
-            Text(label)
-                .font(theme.fonts.font(.caption2).weight(.semibold))
-                .textCase(.uppercase)
-                .kerning(0.5)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+        let valueTracking: CGFloat = hero ? (compact ? -0.8 : -1.1) : -0.4
+        if !hero, context.inTile, spark == nil {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(value)
-                    .font(theme.fonts.font(size: valueSize, weight: valueWeight).monospacedDigit())
-                    .tracking(valueTracking)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.45)
+                statValue(value, size: valueSize, weight: valueWeight, tracking: valueTracking)
+                statLabel(label)
                 if let delta, !delta.isEmpty {
-                    Text(delta)
-                        .font(theme.fonts.font(size: 13, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(delta.hasPrefix("-") ? theme.danger : theme.success)
-                        .lineLimit(1)
+                    statDelta(delta)
                 }
             }
-            if let spark, spark.count >= 2 {
-                GenuiWidgetSparkline(values: spark, line: theme.accent, lineWidth: compact ? 2 : 2.4)
-                    .frame(height: compact ? 18 : 24)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 3)
+        } else {
+            VStack(alignment: .leading, spacing: hero ? 2 : 1) {
+                statLabel(label)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    statValue(value, size: valueSize, weight: valueWeight, tracking: valueTracking)
+                    if let delta, !delta.isEmpty {
+                        statDelta(delta)
+                    }
+                }
+                if let spark, spark.count >= 2 {
+                    GenuiWidgetSparkline(values: spark, line: theme.accent, lineWidth: compact ? 2 : 2.4)
+                        .frame(height: compact ? 18 : 24)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 3)
+                }
             }
         }
     }
@@ -457,6 +498,61 @@ struct GenuiWidgetNodeView: View {
     }
 
     @ViewBuilder
+    private func glyphNode(
+        name: String,
+        tone: GenuiWidgetTone?,
+        size: Double?,
+        cornerRadius: Double?,
+        tile: Bool,
+        label: String?
+    ) -> some View {
+        let isEmoji = Self.isEmoji(name)
+        if !tile {
+            let point = CGFloat(size ?? (compact ? 20 : 24))
+            let color = (tone ?? .neutral).color(in: theme)
+            Group {
+                if isEmoji {
+                    Text(name).font(.system(size: point))
+                } else {
+                    Image(systemName: name).font(.system(size: point, weight: .semibold))
+                }
+            }
+            .foregroundStyle(color)
+            .accessibilityLabel(label ?? name)
+        } else {
+            let side = min(96, max(20, CGFloat(size ?? (compact ? 44 : 56))))
+            let radius = CGFloat(cornerRadius ?? min(26, max(8, side * 0.29)))
+            let glyphSize = side * 0.5
+            let foreground = glyphForeground(tone: tone, color: (tone ?? .neutral).color(in: theme))
+            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+            Group {
+                if isEmoji {
+                    Text(name).font(.system(size: glyphSize))
+                } else {
+                    Image(systemName: name).font(.system(size: glyphSize, weight: .bold))
+                }
+            }
+            .foregroundStyle(foreground)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .frame(width: side, height: side)
+            .background(Color.white.opacity(0.92), in: shape)
+            .overlay { shape.strokeBorder(Color.white.opacity(0.35), lineWidth: 0.75) }
+            .accessibilityLabel(label ?? name)
+        }
+    }
+
+    private func glyphForeground(tone: GenuiWidgetTone?, color: Color) -> Color {
+        guard let tone, tone != .neutral, tone != .warning else { return Color.black.opacity(0.82) }
+        return color
+    }
+
+    private static func isEmoji(_ name: String) -> Bool {
+        // SF Symbol names are ASCII (letters, digits, dots, underscores); emoji use non-ASCII scalars.
+        !name.unicodeScalars.allSatisfy { $0.isASCII }
+    }
+
+    @ViewBuilder
     private func imageContent(source: String, alt: String?, circle: Bool, fit: GenuiWidgetFit) -> some View {
         if let image = context.images(source) {
             image
@@ -588,10 +684,9 @@ struct GenuiWidgetNodeView: View {
 
     private func sparkView(values: [Double], label: String?, tone: GenuiWidgetTone?, height: Double?) -> some View {
         let color = (tone ?? .accent).color(in: theme)
-        let requested = CGFloat(height ?? (compact ? 36 : 48))
-        let minHeight: CGFloat = compact ? 32 : 44
-        let maxHeight: CGFloat = compact ? 48 : 56
-        let resolved = min(maxHeight, max(minHeight, requested))
+        let requested = CGFloat(height ?? (compact ? 32 : 44))
+        let resolved = min(72, max(18, requested))
+        let stroke: CGFloat = compact ? 2.2 : (resolved >= 40 ? 2.8 : 2.4)
         return VStack(alignment: .leading, spacing: 3) {
             if let label, !label.isEmpty {
                 Text(label)
@@ -599,7 +694,7 @@ struct GenuiWidgetNodeView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            GenuiWidgetSparkline(values: values, line: color, lineWidth: compact ? 2.2 : 2.8)
+            GenuiWidgetSparkline(values: values, line: color, lineWidth: stroke)
                 .frame(height: resolved)
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
@@ -628,6 +723,10 @@ struct GenuiWidgetNodeView: View {
         let foreground = colors.foreground
         let shape = RoundedRectangle(cornerRadius: min(14, max(10, theme.cornerRadius)), style: .continuous)
         let maxWidth: CGFloat? = style == .plain ? nil : .infinity
+        let horizontalPadding: CGFloat = compact ? 10 : 12
+        let verticalPadding: CGFloat = compact ? 5 : 8
+        let labelSize: CGFloat = compact ? 12 : 13
+        let iconSize: CGFloat = compact ? 11 : 12
         return Button {
             guard actionable, let action = makeAction(id: id, name: name, payload: payload, kind: .button) else { return }
             context.onAction?(action)
@@ -635,16 +734,16 @@ struct GenuiWidgetNodeView: View {
             HStack(spacing: 5) {
                 if let icon, !icon.isEmpty {
                     Image(systemName: icon)
-                        .font(theme.fonts.font(size: 12, weight: .semibold))
+                        .font(theme.fonts.font(size: iconSize, weight: .semibold))
                 }
                 Text(label)
-                    .font(theme.fonts.font(size: 13, weight: .semibold))
+                    .font(theme.fonts.font(size: labelSize, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
             .foregroundStyle(foreground)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, verticalPadding)
             .frame(maxWidth: maxWidth, alignment: .center)
             .background(fill, in: shape)
             .overlay {

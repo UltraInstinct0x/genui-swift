@@ -97,6 +97,10 @@ public struct GenuiWidgetTheme: @unchecked Sendable {
     public var wash: Color
     /// A hairline around cards, callouts, images and the line between a divider's halves.
     public var border: Color
+    /// The translucent wash of a nested card/tile (white ~12% by default on coloured backgrounds).
+    public var tileFill: Color
+    /// The hairline around a nested card/tile.
+    public var tileBorder: Color
     /// The corner radius of a widget's rounded surfaces: cards, callouts, buttons, images.
     public var cornerRadius: CGFloat
     public var fonts: GenuiWidgetFonts
@@ -109,6 +113,8 @@ public struct GenuiWidgetTheme: @unchecked Sendable {
         surface: Color = Color.primary.opacity(0.06),
         wash: Color = Color.primary.opacity(0.045),
         border: Color = Color.primary.opacity(0.14),
+        tileFill: Color = Color.white.opacity(0.12),
+        tileBorder: Color = Color.white.opacity(0.18),
         cornerRadius: CGFloat = 10,
         fonts: GenuiWidgetFonts = .system
     ) {
@@ -119,6 +125,8 @@ public struct GenuiWidgetTheme: @unchecked Sendable {
         self.surface = surface
         self.wash = wash
         self.border = border
+        self.tileFill = tileFill
+        self.tileBorder = tileBorder
         self.cornerRadius = cornerRadius
         self.fonts = fonts
     }

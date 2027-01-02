@@ -52,6 +52,8 @@ public enum GenuiWidgetBody: Equatable, Sendable {
     case spacer
     /// An image resolved by the host's image provider (`source` is the node's id/path); a placeholder when missing.
     case image(source: String, alt: String?, circle: Bool, width: Double?, height: Double?, fit: GenuiWidgetFit, cornerRadius: Double?)
+    /// A rounded-square glyph tile holding an SF Symbol name or an emoji (or a bare glyph when `tile` is false).
+    case glyph(name: String, tone: GenuiWidgetTone?, size: Double?, cornerRadius: Double?, tile: Bool, label: String?)
     /// A progress ring: `value` of `total`, an optional label under it and an optional centre text.
     case ring(value: Double, total: Double, label: String?, tone: GenuiWidgetTone?, size: Double?, thickness: Double?, text: String?)
     /// A progress bar: `value` of `total`, an optional label and trailing percent.
@@ -185,7 +187,7 @@ public struct GenuiWidgetReader {
         case "row": body = Self.row(fields, depth: depth, reader: &self)
         case "col", "column": body = Self.col(fields, depth: depth, reader: &self)
         case "grid": body = Self.grid(fields, depth: depth, reader: &self)
-        case "card": body = Self.card(fields, depth: depth, reader: &self)
+        case "card", "tile", "panel": body = Self.card(fields, depth: depth, reader: &self)
         case "stat": body = Self.statNode(fields, depth: depth, reader: &self)
         case "badge": body = Self.badge(fields)
         case "callout": body = Self.callout(fields)
@@ -195,6 +197,7 @@ public struct GenuiWidgetReader {
         case "spacer": body = .spacer
         case "image", "img", "photo": body = Self.image(fields)
         case "avatar": body = Self.avatar(fields)
+        case "glyph", "icon", "symbol": body = Self.glyphNode(fields)
         case "ring", "gauge": body = Self.ring(fields)
         case "bar": body = Self.bar(fields)
         case "progress": body = Self.progress(fields)
@@ -418,6 +421,18 @@ public struct GenuiWidgetReader {
         )
     }
 
+    private static func glyphNode(_ f: Fields) -> GenuiWidgetBody? {
+        guard let name = f.stringAny(["name", "symbol", "icon", "emoji", "glyph", "text", "content"], limit: 64), !name.isEmpty else { return nil }
+        return .glyph(
+            name: name,
+            tone: f.tone("tone"),
+            size: f.number("size", 12...96) ?? f.number("tileSize", 12...96),
+            cornerRadius: f.number("radius", 8...28) ?? f.number("cornerRadius", 8...28),
+            tile: f.bool("tile") ?? true,
+            label: f.string("label", limit: 120) ?? f.string("alt", limit: 120)
+        )
+    }
+
     private static func ring(_ f: Fields) -> GenuiWidgetBody? {
         guard let (value, total) = progressValues(f) else { return nil }
         return .ring(
@@ -561,14 +576,27 @@ public struct GenuiWidgetReader {
 
     // MARK: Backgrounds
 
-    private static func background(_ value: GenuiWidgetValue?) -> GenuiWidgetBackground? {
-        guard let value else { return nil }
+    private static func background(_ value: GenuiWidgetValue?, depth: Int = 0) -> GenuiWidgetBackground? {
+        guard let value, depth <= 3 else { return nil }
         switch value {
         case .string(let raw):
             return paintString(raw).map { .solid($0) }
+        case .array(let items):
+            let parsed = items.compactMap { background($0, depth: depth + 1) }
+            guard let first = parsed.first else { return nil }
+            return parsed.count == 1 ? first : .layers(parsed)
         case .object(let object):
             let fields = Fields(object)
             let type = (fields.string("type", limit: 24) ?? fields.string("kind", limit: 24) ?? "").lowercased()
+            if type == "layers" || type == "stack" || type == "composite" || (type.isEmpty && object["layers"] != nil) {
+                guard let rawLayers = fields.array("layers") ?? fields.array("items") else { return nil }
+                let parsed = rawLayers.compactMap { background($0, depth: depth + 1) }
+                guard let first = parsed.first else { return nil }
+                return parsed.count == 1 ? first : .layers(parsed)
+            }
+            if type == "radial" || type == "radial-gradient" || type == "glow" {
+                return radialBackground(fields)
+            }
             if type == "image" || (type.isEmpty && (object["image"] != nil || object["src"] != nil)) {
                 return imageBackground(fields)
             }
@@ -591,6 +619,45 @@ public struct GenuiWidgetReader {
         }
     }
 
+    private static func radialBackground(_ f: Fields) -> GenuiWidgetBackground? {
+        var cx = 0.5
+        var cy = 0.5
+        if let raw = f.value("center") ?? f.value("at") {
+            switch raw {
+            case .array(let items):
+                if items.count >= 2 {
+                    cx = widgetCoordinate(items[0]) ?? cx
+                    cy = widgetCoordinate(items[1]) ?? cy
+                }
+            case .object(let object):
+                let center = Fields(object)
+                cx = center.coordinate("x") ?? cx
+                cy = center.coordinate("y") ?? cy
+            case .string(let text):
+                let parts = text.split(whereSeparator: { ", /\t\n".contains($0) })
+                if parts.count >= 2 {
+                    cx = widgetCoordinate(.string(String(parts[0]))) ?? cx
+                    cy = widgetCoordinate(.string(String(parts[1]))) ?? cy
+                }
+            default:
+                break
+            }
+        } else {
+            cx = f.coordinate("x") ?? f.coordinate("cx") ?? cx
+            cy = f.coordinate("y") ?? f.coordinate("cy") ?? cy
+        }
+        let radius = f.numberOrPercent("radius", 0.05...4) ?? 1.05
+        guard let rawStops = f.array("stops") ?? f.array("colors") else { return nil }
+        let parsed = stops(rawStops)
+        guard parsed.count >= 2 else { return nil }
+        return .radial(GenuiWidgetRadialGradient(
+            centerX: min(2, max(-2, cx)),
+            centerY: min(2, max(-2, cy)),
+            radius: radius,
+            stops: parsed
+        ))
+    }
+
     private static func imageBackground(_ f: Fields) -> GenuiWidgetBackground? {
         guard let id = f.stringAny(["id", "src", "image", "path", "source"], limit: GenuiWidgetLimits.imageSource), !id.isEmpty else { return nil }
         let overlay = paintValue(f.value("overlay") ?? f.value("tint"))
@@ -606,16 +673,21 @@ public struct GenuiWidgetReader {
 
     private static func gradientBackground(_ f: Fields) -> GenuiWidgetBackground? {
         guard let rawStops = f.array("stops") ?? f.array("colors") else { return nil }
+        let parsed = stops(rawStops)
+        guard parsed.count >= 2 else { return nil }
+        return .gradient(GenuiWidgetGradient(stops: parsed, angle: gradientAngle(f) ?? 180))
+    }
+
+    private static func stops(_ rawStops: [GenuiWidgetValue]) -> [GenuiWidgetGradient.Stop] {
         let limited = Array(rawStops.prefix(GenuiWidgetLimits.backgroundStops))
-        var stops: [GenuiWidgetGradient.Stop] = []
+        var out: [GenuiWidgetGradient.Stop] = []
         for (index, raw) in limited.enumerated() {
             guard let paint = stopPaint(raw) else { continue }
             let fallback = limited.count > 1 ? Double(index) / Double(limited.count - 1) : 0
             let location = stopLocation(raw) ?? fallback
-            stops.append(GenuiWidgetGradient.Stop(paint: paint, location: min(1, max(0, location))))
+            out.append(GenuiWidgetGradient.Stop(paint: paint, location: min(1, max(0, location))))
         }
-        guard stops.count >= 2 else { return nil }
-        return .gradient(GenuiWidgetGradient(stops: stops, angle: gradientAngle(f) ?? 180))
+        return out
     }
 
     private static func stopPaint(_ raw: GenuiWidgetValue) -> GenuiWidgetPaint? {
@@ -728,6 +800,31 @@ private struct Fields {
         }
     }
 
+    func coordinate(_ key: String) -> Double? {
+        widgetCoordinate(raw[key])
+    }
+
+    func numberOrPercent(_ key: String, _ range: ClosedRange<Double>) -> Double? {
+        let value: Double?
+        switch raw[key] {
+        case .number(let number)?:
+            value = number.isFinite ? number : nil
+        case .string(let text)?:
+            let trimmed = text.trimmingCharacters(in: .whitespaces)
+            let isPercent = trimmed.hasSuffix("%")
+            let number = isPercent ? String(trimmed.dropLast()) : trimmed
+            if let parsed = Double(number), parsed.isFinite {
+                value = isPercent ? parsed / 100 : parsed
+            } else {
+                value = nil
+            }
+        default:
+            value = nil
+        }
+        guard let value else { return nil }
+        return min(range.upperBound, max(range.lowerBound, value))
+    }
+
     func array(_ key: String) -> [GenuiWidgetValue]? { raw[key]?.arrayValue }
 
     func tone(_ key: String) -> GenuiWidgetTone? {
@@ -742,5 +839,22 @@ private struct Fields {
         case "neutral": .neutral
         default: nil
         }
+    }
+}
+
+/// A normalised coordinate (0...1, percentages allowed, slightly outside 0...1 for off-edge glows).
+private func widgetCoordinate(_ value: GenuiWidgetValue?) -> Double? {
+    switch value {
+    case .number(let number)?:
+        return number.isFinite ? min(2, max(-2, number)) : nil
+    case .string(let text)?:
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isPercent = trimmed.hasSuffix("%")
+        let number = isPercent ? String(trimmed.dropLast()) : trimmed
+        guard let parsed = Double(number), parsed.isFinite else { return nil }
+        let scaled = isPercent ? parsed / 100 : parsed
+        return min(2, max(-2, scaled))
+    default:
+        return nil
     }
 }

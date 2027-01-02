@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.6.0 — GenuiWidget icon tiles, nested tiles, radial glow backgrounds
+
+- **`glyph` node** (aliases `icon`, `symbol`) — first-class rounded-square glyph tile: SF Symbol names or emoji
+  strings (`name`/`symbol`/`icon`/`emoji`/`text`/`glyph`), optional `tone`, `size` (20–96; default 56 regular / 44
+  small; glyph point size when `tile` is false), `radius`/`cornerRadius` (default ~29% of the edge), `tile` (default
+  true) and accessibility `label`/`alt`. Renders a light white-wash tile with a bold tone-coloured glyph (dark ink for
+  neutral/warning), or a bare glyph with `tile: false`.
+- **Nested tiles** — `card` now draws as a translucent-white tile (`theme.tileFill` 12% + `theme.tileBorder`, corner
+  ~14, padding 10–12); `tile`/`panel` are title-less aliases. Regular `stat`s inside a card/tile switch to a compact
+  horizontal value + small-caps label row (26/24 semibold), so stacked metrics fit a medium widget. `GenuiWidgetTheme`
+  gains `tileFill`/`tileBorder` (default white 12%/18%).
+- **Radial glow and layered backgrounds** — `background` supports `{"type":"radial","center","radius","stops"}`
+  (centre normalised, negative/over-1 allowed for off-edge glows; radius is a multiple of the longest side, default
+  1.05) and `{"type":"layers","layers":[bottom,…,top]}` (or a bare background array, depth 3). `GenuiWidgetBackgroundView`
+  paints layered gradients/glows/images in order. Linear gradients keep 8-stop support.
+- **Typography** — `display` and `h1` are heavy (800), hero stats 40 heavy / 36 compact, regular 29 / 26 semibold,
+  in-tile regular 26 / 24 semibold, labels small-caps semibold.
+- **Sparks** — requested heights are respected (clamped 18–72; default 44 regular / 32 small) so medium manifests with
+  a 26pt spark under the hero fit; `tone: "neutral"` sparklines draw in primary ink.
+- **Compact buttons** — smaller label/padding in `.small` (12pt, 10/5 padding) so the two-line quiz question and three
+  options fit the small widget.
+- **Tests/fixtures** — `Fixtures/v2-fidelity-06.json` carries the actual five resolver-output specs from
+  dev-widget-examples (Bugün/İlerleme/Yol seçimi/Seri/Sayaç, all 15 family layouts); model tests decode them with zero
+  dropped nodes and assert glyph/card/radial/spark details; preview tests render all 15 family layouts plus contact
+  sheets. Mac `swift test`: 134 GenuiKit + 37 GenuiWidget tests pass, 0 failures.
+
 ## 0.5.0 — GenuiWidget visual fidelity (widget-scale typography, figures, badges)
 
 - **Widget typography scale** — text sizes now match Home Screen widget reading rather than body copy: `display` 36

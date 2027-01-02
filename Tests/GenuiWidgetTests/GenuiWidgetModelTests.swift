@@ -299,6 +299,157 @@ final class GenuiWidgetModelTests: XCTestCase {
         XCTAssertNil(defaulted)
     }
 
+    func testGlyphNodes() {
+        let parsed = spec("""
+        {"items": [
+          {"type": "glyph", "name": "checkmark", "tone": "info", "size": 42, "radius": 12, "label": "Merged"},
+          {"type": "icon", "symbol": "arrow.up.right", "tone": "success", "size": 30, "cornerRadius": 9},
+          {"type": "glyph", "emoji": "🔥", "size": 28},
+          {"type": "glyph", "name": "star", "tile": false, "size": 18},
+          {"type": "glyph"}
+        ]}
+        """)
+        XCTAssertEqual(parsed.items.count, 4)
+        guard case .glyph(let name, let tone, let size, let radius, let tile, let label) = parsed.items[0].body else {
+            return XCTFail("Expected glyph")
+        }
+        XCTAssertEqual(name, "checkmark")
+        XCTAssertEqual(tone, .info)
+        XCTAssertEqual(size, 42)
+        XCTAssertEqual(radius, 12)
+        XCTAssertTrue(tile)
+        XCTAssertEqual(label, "Merged")
+
+        guard case .glyph(let arrowName, let arrowTone, let arrowSize, let arrowRadius, let arrowTile, _) = parsed.items[1].body else {
+            return XCTFail("Expected icon alias")
+        }
+        XCTAssertEqual(arrowName, "arrow.up.right")
+        XCTAssertEqual(arrowTone, .success)
+        XCTAssertEqual(arrowSize, 30)
+        XCTAssertEqual(arrowRadius, 9)
+        XCTAssertTrue(arrowTile)
+
+        guard case .glyph(let emoji, let emojiTone, let emojiSize, _, _, _) = parsed.items[2].body else {
+            return XCTFail("Expected emoji glyph")
+        }
+        XCTAssertEqual(emoji, "🔥")
+        XCTAssertNil(emojiTone)
+        XCTAssertEqual(emojiSize, 28)
+
+        guard case .glyph(let star, _, let starSize, _, let starTile, _) = parsed.items[3].body else {
+            return XCTFail("Expected bare glyph")
+        }
+        XCTAssertEqual(star, "star")
+        XCTAssertEqual(starSize, 18)
+        XCTAssertFalse(starTile)
+    }
+
+    func testTileAliasAndCardItems() {
+        let parsed = spec("""
+        {"items": [
+          {"type": "tile", "items": [{"type": "stat", "label": "Açık", "value": "3"}]},
+          {"type": "card", "title": "Panel", "items": [{"type": "stat", "label": "Ajan", "value": "0"}]}
+        ]}
+        """)
+        XCTAssertEqual(parsed.items.count, 2)
+        guard case .card(let title, let eyebrow, _, let items) = parsed.items[0].body else { return XCTFail("Expected tile card") }
+        XCTAssertNil(title)
+        XCTAssertNil(eyebrow)
+        XCTAssertEqual(items.count, 1)
+        guard case .card(let cardTitle, _, _, let cardItems) = parsed.items[1].body else { return XCTFail("Expected card") }
+        XCTAssertEqual(cardTitle, "Panel")
+        XCTAssertEqual(cardItems.count, 1)
+    }
+
+    func testRadialAndLayeredBackgrounds() {
+        let radial = spec("""
+        {"background": {"type": "radial", "center": [0.87, 0.01], "radius": 1.05, "stops": [
+          {"color": "#a76aff", "location": 0}, {"color": "clear", "location": 0.61}
+        ]}, "items": []}
+        """)
+        guard case .radial(let glow)? = radial.background else { return XCTFail("Expected radial background") }
+        XCTAssertEqual(glow.centerX, 0.87, accuracy: 0.0001)
+        XCTAssertEqual(glow.centerY, 0.01, accuracy: 0.0001)
+        XCTAssertEqual(glow.radius, 1.05, accuracy: 0.0001)
+        XCTAssertEqual(glow.stops.count, 2)
+        XCTAssertEqual(glow.stops[0].paint, .literal(GenuiWidgetColor.parse("#a76aff")!))
+        XCTAssertEqual(glow.stops[1].paint, .token(.clear))
+        XCTAssertEqual(glow.stops[1].location, 0.61, accuracy: 0.0001)
+
+        let centered = spec(##"{"background": {"type": "glow", "center": {"x": "98%", "y": -0.13}, "radius": "70%", "stops": ["#ed78df", "clear"]}, "items": []}"##)
+        guard case .radial(let centeredGlow)? = centered.background else { return XCTFail("Expected centered radial") }
+        XCTAssertEqual(centeredGlow.centerX, 0.98, accuracy: 0.0001)
+        XCTAssertEqual(centeredGlow.centerY, -0.13, accuracy: 0.0001)
+        XCTAssertEqual(centeredGlow.radius, 0.7, accuracy: 0.0001)
+
+        let layered = spec("""
+        {"background": {"type": "layers", "layers": [
+          {"type": "gradient", "angle": 123, "stops": [{"color": "#126dd6", "location": 0}, {"color": "#233998", "location": 1}]},
+          {"type": "radial", "center": [0, 0.12], "stops": [{"color": "#228cf0", "location": 0}, {"color": "clear", "location": 0.71}]}
+        ]}, "items": []}
+        """)
+        guard case .layers(let layers)? = layered.background, layers.count == 2 else { return XCTFail("Expected two layers") }
+        guard case .gradient = layers[0] else { return XCTFail("Expected gradient bottom layer") }
+        guard case .radial = layers[1] else { return XCTFail("Expected radial top layer") }
+
+        let arrayShorthand = spec("""
+        {"background": ["#000000", {"type": "radial", "stops": ["#ffffff", "clear"]}], "items": []}
+        """)
+        guard case .layers(let shorthand)? = arrayShorthand.background, shorthand.count == 2 else { return XCTFail("Expected layered array") }
+        guard case .solid = shorthand[0] else { return XCTFail("Expected solid bottom") }
+        guard case .radial = shorthand[1] else { return XCTFail("Expected radial top") }
+    }
+
+    func testFidelity06FixturesDecodeCleanly() throws {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "v2-fidelity-06", withExtension: "json", subdirectory: "Fixtures"))
+        let data = try Data(contentsOf: url)
+        let raw = try JSONDecoder().decode([String: GenuiWidgetValue].self, from: data)
+        XCTAssertEqual(Set(raw.keys), Set(["streak", "today", "quiz", "timer", "progress"]))
+        for (key, value) in raw {
+            var reader = GenuiWidgetReader()
+            let parsed = reader.spec(value)
+            XCTAssertEqual(reader.droppedCount, 0, "\(key) has dropped nodes")
+            for family in GenuiWidgetFamily.allCases {
+                let items = parsed.items(for: family)
+                XCTAssertFalse(items.isEmpty, "\(key).\(family.rawValue) should have items")
+                if case .layers(let layers)? = parsed.background(for: family) {
+                    XCTAssertEqual(layers.count, 2, "\(key).\(family.rawValue) background layers")
+                    guard case .radial = layers.last else {
+                        XCTFail("\(key).\(family.rawValue) top layer should be a radial glow")
+                        continue
+                    }
+                } else {
+                    XCTFail("\(key).\(family.rawValue) should use a layered background")
+                }
+            }
+        }
+
+        var todayReader = GenuiWidgetReader()
+        let today = todayReader.spec(try XCTUnwrap(raw["today"]))
+        let medium = today.items(for: GenuiWidgetFamily.medium)
+        guard case .row(let topItems, _) = medium[0].body else { return XCTFail("today medium starts with a row") }
+        // The left side is a nested row: hero stat + checkmark glyph.
+        guard case .row(let heroRow, _) = topItems[0].body else { return XCTFail("today medium hero row") }
+        guard case .glyph(let checkName, let checkTone, let checkSize, let checkRadius, _, _) = heroRow[1].body else {
+            return XCTFail("today medium checkmark glyph")
+        }
+        XCTAssertEqual(checkName, "checkmark")
+        XCTAssertEqual(checkTone, GenuiWidgetTone.info)
+        XCTAssertEqual(checkSize, 42)
+        XCTAssertEqual(checkRadius, 12)
+        guard case .card(_, _, _, let cardItems) = topItems[1].body else { return XCTFail("today medium counter card") }
+        XCTAssertEqual(cardItems.count, 2)
+
+        var progressReader = GenuiWidgetReader()
+        let progress = progressReader.spec(try XCTUnwrap(raw["progress"]))
+        let progressMedium = progress.items(for: GenuiWidgetFamily.medium)
+        guard case .row(let columns, _) = progressMedium[0].body, columns.count == 2 else { return XCTFail("progress medium row") }
+        guard case .col(let leftItems, _) = columns[0].body, leftItems.count == 2 else { return XCTFail("progress medium left col") }
+        guard case .spark(_, _, let sparkTone, let sparkHeight) = leftItems[1].body else { return XCTFail("progress medium spark") }
+        XCTAssertEqual(sparkTone, GenuiWidgetTone.neutral)
+        XCTAssertEqual(sparkHeight ?? 0, 26)
+    }
+
     func testSparkNode() {
         let parsed = spec("""
         {"items": [

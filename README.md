@@ -55,14 +55,17 @@ The host passes the family and the two hooks:
   with a disabled node or missing/invalid action name) the control draws disabled.
 - `family:` picks `views[family]` when the spec has it and falls back to the default `view` (or v1 `items`); `compact`
   is true for `.small` unless overridden (bigger sizes step down ~10%, tighter gaps and line limits).
-- `GenuiWidgetTheme` mirrors `GenuiTheme` (accent, success, warning, danger, surface, wash, border, cornerRadius,
-  fonts); set it with `.genuiWidgetTheme(_:)` or the `theme:` initializer. `GenuiWidgetFonts.system` / `.named(_:)` or
-  a custom resolver over `GenuiWidgetTextStyle`; `font(size:weight:)` keeps the host face at explicit hero/ring sizes.
-- Typography is scaled for Home Screen widgets: text `display` 36 bold, `h1` 28 heavy, `h2` 23 semibold, `h3` 19
-  semibold, `body` 16, `muted` 14, `caption` 12; stat hero 40 heavy, regular 29 semibold; stat labels are small-caps
-  (`caption2` semibold, secondary). Badges are filled tone capsules (`opacity 0.32`, semibold, 10/4 padding), bars are
-  10–18pt tall (default 11) with a translucent track and tone fill, rings centre their text proportionally to `size`,
-  and sparklines draw at 44–56pt (32–48pt compact) with a tone stroke and a soft area gradient.
+- `GenuiWidgetTheme` mirrors `GenuiTheme` (accent, success, warning, danger, surface, wash, border, tileFill,
+  tileBorder, cornerRadius, fonts); set it with `.genuiWidgetTheme(_:)` or the `theme:` initializer.
+  `GenuiWidgetFonts.system` / `.named(_:)` or a custom resolver over `GenuiWidgetTextStyle`; `font(size:weight:)` keeps
+  the host face at explicit hero/ring sizes.
+- Typography is scaled for Home Screen widgets: text `display` 36 heavy (32 compact), `h1` 28 heavy (25), `h2` 23
+  semibold (21), `h3` 19 semibold (18), `body` 16, `muted` 14, `caption` 12; stat hero 40 heavy (36 compact), regular
+  29 semibold (26), and 26/24 semibold inside a nested tile; stat labels are small-caps (`caption2` semibold,
+  secondary). Badges are tone capsules (`opacity 0.32`, semibold, 10/4 padding), bars are 10–18pt tall (default 11)
+  with a translucent track, glossy tone fill and caption label/value row, rings centre their text proportionally to
+  `size`, and sparklines respect their requested height (18–72, default 44 regular / 32 compact) with a tone stroke, a
+  light core and a soft area gradient.
 - WidgetKit's 16pt content margins supply the outer padding (the view's own `contentPadding` defaults to `0`); pass
   `contentPadding: 16` if the host draws with `.contentMarginsDisabled()` or outside WidgetKit.
 
@@ -74,7 +77,7 @@ A spec is an object (or a bare `items` array):
 |---|---|
 | `title` | Optional widget title (kept in the model). |
 | `gap` | Default spacing between top-level nodes (0–96). |
-| `background` | Solid colour (`"#101820"`, `"accent"` or `{"type":"color","color":…}`), linear gradient (`{"type":"gradient","angle":90,"stops":[{"color":"#…","location":0},…]}` or `direction:"to right"`), or image (`{"type":"image","src":"bg.png","overlay":"#00000080","opacity":0.5,"fit":"fill"}`). Colours accept `#rgb(a)`, `#rrggbb(aa)`, `rgb()`/`rgba()`, `hsl()`/`hsla()` or theme tokens (`primary`, `secondary`, `accent`, `success`, `warning`, `danger`, `info`, `surface`, `wash`, `border`, `clear`). |
+| `background` | Solid colour (`"#101820"`, `"accent"` or `{"type":"color","color":…}`), linear gradient (`{"type":"gradient","angle":90,"stops":[{"color":"#…","location":0},…]}` or `direction:"to right"`), radial glow (`{"type":"radial","center":[0,0.12],"radius":1.05,"stops":[{"color":"#228cf0","location":0},{"color":"clear","location":0.71}]}`; `center` array or `{x,y}`, radius is a fraction of the longest side), layered backgrounds (`{"type":"layers","layers":[bottom,…,top]}` or a bare array, painted in order), or image (`{"type":"image","src":"bg.png","overlay":"#00000080","opacity":0.5,"fit":"fill"}`). Colours accept `#rgb(a)`, `#rrggbb(aa)`, `rgb()`/`rgba()`, `hsl()`/`hsla()` or theme tokens (`primary`, `secondary`, `accent`, `success`, `warning`, `danger`, `info`, `surface`, `wash`, `border`, `clear`). |
 | `containerBackground` | `true` asks the host to paint the background with WidgetKit's `.containerBackground(for: .widget)` using `GenuiWidgetBackgroundView`; `GenuiWidgetView` then leaves it transparent. Default `false`: the view paints `background` itself. |
 | `view` | Default view for families without their own: `{items, gap?, background?}` or an items array. |
 | `views` | `{"small": …, "medium": …, "large": …}` per-family views (same shape as `view`); each may override `items`, `gap` and `background`. |
@@ -87,12 +90,20 @@ Nodes (`type`):
 - **`image`** — `src`/`id`/`path`/`source`/`image` (required), `alt`, `circle`, `width`, `height`, `fit` (`fill`/`fit`),
   `cornerRadius`. **`avatar`** — `src`/`image`/`id`, `name`/`label`, `size` (default 36): a circular image crop whose
   missing-image placeholder shows the name's initial.
+- **`glyph`** (aliases `icon`, `symbol`) — a rounded-square glyph tile: `name`/`symbol`/`icon` (SF Symbol) or
+  `emoji`/`text`/`glyph` (emoji string), optional `tone`, `size` (tile edge 20–96, default 56 regular / 44 small; glyph
+  point size when `tile` is false), `radius`/`cornerRadius` (default ~29% of the edge), `tile` (default true; `false`
+  draws a bare glyph), `label`/`alt`. The tile is a light white wash with a bold tone-coloured glyph (dark ink for
+  neutral/warning).
+- **`card`** (aliases `tile`, `panel`) — a nested translucent-white tile (theme `tileFill` 12% + `tileBorder`, corner
+  ~14, padding 10–12) with optional `title`, `eyebrow`, `tone`. Regular `stat`s inside a card/tile become compact
+  horizontal rows (big value + small-caps label, 26/24 semibold).
 - **`ring`** (alias `gauge`) — `value`/`total` (or `percent`, or `progress` as a 0–1 fraction), `label`, `tone`, `size`
   (32–180, default 72), `thickness`/`lineWidth` (2–20, default 8), `text` (centre override; default is the percent).
 - **`bar`** — `value`/`total` (same aliases), `label`, `tone`, `height` (clamped to 10–18, default 11), `showValue`
   (default: true when a label is given). **`progress`** maps to `ring` when `variant` is `ring`, otherwise `bar`.
-- **`spark`** — `values` (or `data`/`points`, 2–30 numbers), `label`, `tone`, `height` (clamped to 44–56, or 32–48 in
-  `.small`; default 48/36).
+- **`spark`** — `values` (or `data`/`points`, 2–30 numbers), `label`, `tone`, `height` (respected 18–72; default 44
+  regular / 32 small).
 - **`button`** — `label`, `icon` (SF Symbol), `id`, `action`/`name` (validated `[A-Za-z0-9_.-]{1,64}`; falls back to
   `id`), `payload` (object), `tone`, `style` (`filled` default, `outline`, `plain`), `disabled`/`enabled`.
 - **`toggle`** (alias `switch`) — `label`, `value`/`on`/`checked` (initial state, default false), `id`, `action`/`name`,
