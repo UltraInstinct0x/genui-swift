@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "type": "select",
+      "id": "env",
+      "label": "Environment",
+      "options": [
+        "dev",
+        "staging",
+        "production"
+      ]
+    }
+  ]
+}

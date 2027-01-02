@@ -91,9 +91,11 @@ final class GenuiDecodeTests: GenuiTestCase {
     func testTable() throws {
         let spec = try decode(fixture: "table")
         XCTAssertEqual(spec.items.count, 2)
-        // The input is a form control the app does not draw yet: it is named, not swallowed.
-        guard case .unsupported(let type) = spec.items[0].body else { return XCTFail("An unsupported placeholder was expected") }
-        XCTAssertEqual(type, "input")
+        // The input is a form control (wave 4): a field with an id, label and placeholder.
+        guard case .input(let input) = spec.items[0].body else { return XCTFail("An input was expected") }
+        XCTAssertEqual(input.id, "services")
+        XCTAssertEqual(input.label, "Find a service")
+        XCTAssertEqual(input.placeholder, "name or state")
         guard case .table(let table) = spec.items[1].body else { return XCTFail("A table was expected") }
         XCTAssertEqual(table.columns, ["Service", "P95 (ms)", "Change", "Load", "State"])
         XCTAssertEqual(table.types, [.text, .num, .delta, .bar, .badge])
@@ -172,6 +174,23 @@ final class GenuiDecodeTests: GenuiTestCase {
             case .entityCard: "entityCard"
             case .xPost: "xPost"
             case .linkedInPost: "linkedInPost"
+            case .button: "button"
+            case .choices: "choices"
+            case .input: "input"
+            case .textarea: "textarea"
+            case .editor: "editor"
+            case .select: "select"
+            case .segmentedControl: "segmented-control"
+            case .datePicker: "date-picker"
+            case .slider: "slider"
+            case .checkbox: "checkbox"
+            case .radio: "radio"
+            case .submit: "submit"
+            case .tabs: "tabs"
+            case .accordion: "accordion"
+            case .popover: "popover"
+            case .copy: "copy"
+            case .link: "link"
             case .unsupported(let type): "unsupported:\(type)"
             }
         }

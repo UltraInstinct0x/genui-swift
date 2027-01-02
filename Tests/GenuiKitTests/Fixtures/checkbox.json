@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "type": "checkbox",
+      "group": "extras",
+      "label": "Breakfast",
+      "checked": true
+    },
+    {
+      "type": "checkbox",
+      "group": "extras",
+      "label": "Late checkout"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "type": "accordion",
+      "items": [
+        {
+          "title": "Why so slow?",
+          "items": [
+            {
+              "type": "text",
+              "content": "A missing index."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "items": [
+    {
+      "type": "popover",
+      "label": "What is P95?",
+      "content": "95 of 100 requests are faster than this."
+    }
+  ]
+}

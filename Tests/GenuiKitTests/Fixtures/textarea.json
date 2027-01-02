@@ -1,0 +1,10 @@
+{
+  "items": [
+    {
+      "type": "textarea",
+      "id": "notes",
+      "label": "Notes",
+      "rows": 3
+    }
+  ]
+}

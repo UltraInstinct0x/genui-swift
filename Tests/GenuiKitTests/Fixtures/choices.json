@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "type": "choices",
+      "prompt": "Which way should we migrate?",
+      "items": [
+        {
+          "label": "In place",
+          "hint": "20 minutes of downtime",
+          "recommended": true
+        },
+        {
+          "label": "Blue and green",
+          "hint": "No downtime, twice the cost for a week"
+        },
+        {
+          "label": "Later",
+          "hint": "Free",
+          "disabled": true,
+          "reason": "The certificate ends on Friday"
+        }
+      ],
+      "submit": "Use this one",
+      "action": "choose_migration"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "type": "date-picker",
+      "id": "dates",
+      "label": "Travel dates",
+      "mode": "range",
+      "value": "2026-10-12/2026-10-18"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "type": "editor",
+      "id": "draft",
+      "label": "Reply",
+      "value": "Hello Ann,\n\n",
+      "rows": 5
+    }
+  ]
+}
