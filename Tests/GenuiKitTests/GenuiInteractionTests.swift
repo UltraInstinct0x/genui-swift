@@ -828,7 +828,8 @@ final class GenuiInteractionControllerTests: GenuiTestCase {
           {"type":"slider","id":"nights","label":"Nights","min":1,"max":14,"value":3,"action":"save"}
         ]}
         """#
-        let (controller, spec) = try controller(raw, debounce: .milliseconds(60))
+        // A long delay plus an explicit flush keeps the trailing-debounce assertion off the wall clock.
+        let (controller, spec) = try controller(raw, debounce: .seconds(30))
         guard case .slider(let budget) = spec.items[0].body, case .slider(let nights) = spec.items[1].body else { return XCTFail("sliders") }
         XCTAssertEqual(controller.fields["budget"], "400")
         XCTAssertEqual(controller.fields["nights"], "3")
@@ -838,13 +839,14 @@ final class GenuiInteractionControllerTests: GenuiTestCase {
         controller.sliderChanged(path: "0", node: budget, value: 450)
         controller.sliderChanged(path: "0", node: budget, value: 500)
         controller.sliderReleased(path: "0", node: budget, handler: handler)
-        try await Task.sleep(for: .milliseconds(15))
+        // A further release before the deadline replaces the pending value (trailing debounce).
         controller.sliderChanged(path: "0", node: budget, value: 550)
         controller.sliderReleased(path: "0", node: budget, handler: handler)
         // Another slider sharing the action name does not displace this one.
         controller.sliderChanged(path: "1", node: nights, value: 5)
         controller.sliderReleased(path: "1", node: nights, handler: handler)
-        try await Task.sleep(for: .milliseconds(140))
+        XCTAssertTrue(recorder.actions.isEmpty, "Nothing fires before the debounce elapses")
+        await controller.flushPendingDebouncedActions()
         XCTAssertEqual(recorder.actions.count, 2, "\(recorder.actions.map(\.name))")
         XCTAssertEqual(recorder.actions.map { GenuiActText.text(for: $0) }, [
             "[genui-action] save\nvalue: 550\nid: budget",
@@ -852,6 +854,25 @@ final class GenuiInteractionControllerTests: GenuiTestCase {
         ])
         XCTAssertEqual(controller.fields["budget"], "550")
         XCTAssertEqual(controller.fields["nights"], "5")
+    }
+
+    func testSliderDebounceFiresAfterItsDelay() async throws {
+        let raw = #"""
+        {"items":[{"type":"slider","id":"budget","label":"Budget","min":0,"max":1000,"step":50,"value":400,"action":"save"}]}
+        """#
+        let (controller, spec) = try controller(raw, debounce: .milliseconds(30))
+        guard case .slider(let budget) = spec.items[0].body else { return XCTFail("slider") }
+        let recorder = ActionRecorder()
+        controller.sliderChanged(path: "0", node: budget, value: 450)
+        controller.sliderReleased(path: "0", node: budget, handler: recorder.handler())
+        XCTAssertTrue(recorder.actions.isEmpty, "The driver cannot run before this task suspends")
+        let deadline = ContinuousClock().now.advanced(by: .seconds(2))
+        while recorder.actions.isEmpty, ContinuousClock().now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(recorder.actions.count, 1)
+        XCTAssertEqual(GenuiActText.text(for: try XCTUnwrap(recorder.actions.first)), "[genui-action] save\nvalue: 450\nid: budget")
+        controller.cancelPendingActions()
     }
 
     func testComputedEvaluationAndTemplates() throws {

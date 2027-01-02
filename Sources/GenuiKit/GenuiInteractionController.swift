@@ -91,7 +91,10 @@ public final class GenuiInteractionController {
 
     @ObservationIgnored private let baseRegistry: GenuiSubmissionRegistry
     @ObservationIgnored let info: GenuiFieldInfo
-    @ObservationIgnored private var debounceTasks: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var pendingDebounced: [String: PendingDebouncedAction] = [:]
+    @ObservationIgnored private var debounceDriver: Task<Void, Never>?
+    @ObservationIgnored private var debounceSequence = 0
+    @ObservationIgnored private var debounceGeneration = 0
     @ObservationIgnored private var version = 0
     @ObservationIgnored private var resolvedCache: (version: Int, spec: GenuiSpec)?
     @ObservationIgnored private var computedCache: (version: Int, evaluation: GenuiComputedEvaluation)?
@@ -459,20 +462,86 @@ public final class GenuiInteractionController {
         scheduleDebounced(action, key: "\(name)\u{0}\(node.id ?? "")", handler: handler)
     }
 
+    private struct PendingDebouncedAction {
+        var sequence: Int
+        var action: GenuiAction
+        var handler: GenuiActionHandler
+        var due: ContinuousClock.Instant
+    }
+
+    /// Schedule a trailing-debounced action under `key`, replacing any pending one for the same key. One driver
+    /// wakes for the earliest deadline and flushes due entries in due / scheduling order, so two entries that fall
+    /// due together (two sliders sharing an action) keep the order they were last released in instead of racing
+    /// independent timers.
     public func scheduleDebounced(_ action: GenuiAction, key: String, handler: GenuiActionHandler?) {
         guard let handler else { return }
-        debounceTasks[key]?.cancel()
-        let delay = debounceDelay
-        debounceTasks[key] = Task { [weak self] in
-            try? await Task.sleep(for: delay)
-            guard !Task.isCancelled else { return }
-            _ = await self?.perform(action, handler: handler)
+        debounceSequence += 1
+        pendingDebounced[key] = PendingDebouncedAction(
+            sequence: debounceSequence,
+            action: action,
+            handler: handler,
+            due: ContinuousClock().now.advanced(by: debounceDelay)
+        )
+        if debounceDriver == nil {
+            debounceGeneration += 1
+            let generation = debounceGeneration
+            debounceDriver = Task { [weak self] in
+                await self?.runDebounceDriver(generation: generation)
+            }
+        }
+    }
+
+    private func orderedPendingDebounced() -> [(key: String, value: PendingDebouncedAction)] {
+        pendingDebounced.sorted { left, right in
+            if left.value.due != right.value.due { return left.value.due < right.value.due }
+            return left.value.sequence < right.value.sequence
+        }
+    }
+
+    private func runDebounceDriver(generation: Int) async {
+        while !Task.isCancelled {
+            let pending = orderedPendingDebounced()
+            guard let next = pending.first else { break }
+            let now = ContinuousClock().now
+            if next.value.due > now {
+                do {
+                    try await Task.sleep(until: next.value.due, clock: ContinuousClock())
+                } catch {
+                    break
+                }
+                continue
+            }
+            let due = pending.filter { $0.value.due <= now }
+            if due.isEmpty { continue }
+            for entry in due {
+                guard pendingDebounced[entry.key]?.sequence == entry.value.sequence else { continue }
+                pendingDebounced.removeValue(forKey: entry.key)
+                _ = await perform(entry.value.action, handler: entry.value.handler)
+            }
+        }
+        if debounceGeneration == generation, pendingDebounced.isEmpty {
+            debounceDriver = nil
         }
     }
 
     public func cancelPendingActions() {
-        for task in debounceTasks.values { task.cancel() }
-        debounceTasks.removeAll()
+        debounceGeneration += 1
+        debounceDriver?.cancel()
+        debounceDriver = nil
+        pendingDebounced.removeAll()
+    }
+
+    /// Fire every pending debounced action now, in due / scheduling order. Tests drive the clock with this instead
+    /// of sleeping; production lets the driver's timer run.
+    func flushPendingDebouncedActions() async {
+        debounceGeneration += 1
+        debounceDriver?.cancel()
+        debounceDriver = nil
+        let entries = orderedPendingDebounced()
+        pendingDebounced.removeAll()
+        for entry in entries {
+            _ = await perform(entry.value.action, handler: entry.value.handler)
+        }
     }
 
     // MARK: Date picker
