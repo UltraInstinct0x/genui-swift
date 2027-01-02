@@ -16,6 +16,88 @@ GenuiView(spec: spec, theme: myTheme)            // a block already read
 The package is pure SwiftUI (iOS 17+, macOS 14+), no dependencies. A component this library has no view for yet is
 named where it would have been drawn; a block that cannot be read says why and keeps its code.
 
+It ships two products:
+
+- **`GenuiKit`** — full `dsh-ui` blocks (layout, display, charts, cards, forms and local interactions).
+- **`GenuiWidget`** — the widget-safe subset for WidgetKit / Home Screen widgets: SwiftUI + Foundation only, no
+  UIKit/AppKit/WidgetKit imports, no scroll views, gestures, animations, clipboard or local state.
+
+## GenuiWidget (Home Screen widgets)
+
+`GenuiWidget` is a standalone target and product (`import GenuiWidget`) any SwiftUI app or widget extension can
+depend on. It reads the resolved widget JSON the plugin produces (the same shape Pim stores in its App Group
+snapshot) into a bounded model and draws it with static `Text`, shapes and `Canvas`.
+
+```swift
+import SwiftUI
+import WidgetKit
+import GenuiWidget
+
+// In the timeline entry view:
+GenuiWidgetView(
+    spec: spec,
+    family: widgetFamily,              // .small / .medium / .large
+    images: { id in store.image(named: id) },   // App Group / assets; nil draws the placeholder
+    onAction: { action in queue.enqueue(action) }
+)
+.genuiWidgetTheme(widgetTheme)
+.containerBackground(for: .widget) {
+    GenuiWidgetBackgroundView(background: spec.background(for: widgetFamily), images: { id in store.image(named: id) })
+}
+```
+
+The host passes the family and the two hooks:
+
+- `images: (String) -> Image?` resolves `image`/`avatar` sources (ids or paths) and image backgrounds. Missing images
+  draw a widget-safe placeholder (a glyph, or the person's initial for a circular avatar with a name).
+- `onAction: (GenuiWidgetAction) -> Void` receives presses on `button` and `toggle` nodes. The package does not import
+  AppIntents or write files; the host bridges the action to its own App Intent / App Group queue. Without a handler (or
+  with a disabled node or missing/invalid action name) the control draws disabled.
+- `family:` picks `views[family]` when the spec has it and falls back to the default `view` (or v1 `items`); `compact`
+  is true for `.small` unless overridden.
+- `GenuiWidgetTheme` mirrors `GenuiTheme` (accent, success, warning, danger, surface, wash, border, cornerRadius,
+  fonts); set it with `.genuiWidgetTheme(_:)` or the `theme:` initializer. `GenuiWidgetFonts.system` / `.named(_:)` or
+  a custom resolver over `GenuiWidgetTextStyle`.
+
+### Widget schema (v1 + v2)
+
+A spec is an object (or a bare `items` array):
+
+| Field | Meaning |
+|---|---|
+| `title` | Optional widget title (kept in the model). |
+| `gap` | Default spacing between top-level nodes (0–96). |
+| `background` | Solid colour (`"#101820"`, `"accent"` or `{"type":"color","color":…}`), linear gradient (`{"type":"gradient","angle":90,"stops":[{"color":"#…","location":0},…]}` or `direction:"to right"`), or image (`{"type":"image","src":"bg.png","overlay":"#00000080","opacity":0.5,"fit":"fill"}`). Colours accept `#rgb(a)`, `#rrggbb(aa)`, `rgb()`/`rgba()`, `hsl()`/`hsla()` or theme tokens (`primary`, `secondary`, `accent`, `success`, `warning`, `danger`, `info`, `surface`, `wash`, `border`, `clear`). |
+| `containerBackground` | `true` asks the host to paint the background with WidgetKit's `.containerBackground(for: .widget)` using `GenuiWidgetBackgroundView`; `GenuiWidgetView` then leaves it transparent. Default `false`: the view paints `background` itself. |
+| `view` | Default view for families without their own: `{items, gap?, background?}` or an items array. |
+| `views` | `{"small": …, "medium": …, "large": …}` per-family views (same shape as `view`); each may override `items`, `gap` and `background`. |
+| `items` | v1 default items (used when `view`/`views` do not supply items). |
+
+Nodes (`type`):
+
+- **v1 subset** — `text`, `row`, `col`, `grid`, `card`, `stat`, `badge`, `callout`, `keyvalue`, `list`, `divider`,
+  `spacer` (same fields and aliases as GenuiKit).
+- **`image`** — `src`/`id`/`path`/`source`/`image` (required), `alt`, `circle`, `width`, `height`, `fit` (`fill`/`fit`),
+  `cornerRadius`. **`avatar`** — `src`/`image`/`id`, `name`/`label`, `size` (default 36): a circular image crop whose
+  missing-image placeholder shows the name's initial.
+- **`ring`** (alias `gauge`) — `value`/`total` (or `percent`, or `progress` as a 0–1 fraction), `label`, `tone`, `size`,
+  `thickness`/`lineWidth`, `text` (centre override; default is the percent).
+- **`bar`** — `value`/`total` (same aliases), `label`, `tone`, `height` (default 6), `showValue` (default: true when a
+  label is given). **`progress`** maps to `ring` when `variant` is `ring`, otherwise `bar`.
+- **`spark`** — `values` (or `data`/`points`, 2–30 numbers), `label`, `tone`, `height`.
+- **`button`** — `label`, `icon` (SF Symbol), `id`, `action`/`name` (validated `[A-Za-z0-9_.-]{1,64}`; falls back to
+  `id`), `payload` (object), `tone`, `style` (`filled` default, `outline`, `plain`), `disabled`/`enabled`.
+- **`toggle`** (alias `switch`) — `label`, `value`/`on`/`checked` (initial state, default false), `id`, `action`/`name`,
+  `payload`, `tone`, `disabled`/`enabled`. Pressing sends the flipped state.
+
+`GenuiWidgetAction` carries `id`, `name`, `payload`, `kind` (`.button`/`.toggle`) and `value` (the toggle's new
+state); for toggles the payload also gets `"value": <bool>`. `GenuiWidgetSpec.parse(_:)` / `.parse(json:)` read a
+snapshot; `GenuiWidgetReader().spec(_:)` reads an already-decoded `GenuiWidgetValue`.
+
+Limits are the widget's own and smaller than a block's: 40 nodes, depth 4, 200-char strings, 8 list/key-value items,
+30 spark points, 6 grid columns, 64 KB raw JSON, 512-char image sources, 8 gradient stops, 16 payload keys. Unknown
+or unsupported node types drop silently; malformed nodes drop; the rest draws.
+
 ## Theme
 
 Everything a block paints with comes from `GenuiTheme`: a host passes its own colours and face.
@@ -151,7 +233,9 @@ swift test
 ```
 
 Fixtures are the plugin's own component examples (`components.ts`), each read from JSON and drawn once through
-`ImageRenderer` so every view lays out and paints without a trap.
+`ImageRenderer` so every view lays out and paints without a trap. `GenuiWidgetTests` covers the widget model (decode,
+backgrounds, per-family views, images, figures, actions) and draws the widget-safe views the same way
+(`GENUI_WIDGET_SNAPSHOT_DIR=/tmp/genui-widget swift test` keeps the macOS PNGs for a look).
 
 ## Credits
 

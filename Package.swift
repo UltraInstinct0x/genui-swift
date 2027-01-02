@@ -6,13 +6,19 @@ let package = Package(
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "GenuiKit", targets: ["GenuiKit"]),
+        .library(name: "GenuiWidget", targets: ["GenuiWidget"]),
     ],
     targets: [
         .target(name: "GenuiKit"),
+        .target(name: "GenuiWidget"),
         .testTarget(
             name: "GenuiKitTests",
             dependencies: ["GenuiKit"],
             resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "GenuiWidgetTests",
+            dependencies: ["GenuiWidget"]
         ),
     ],
     swiftLanguageModes: [.v6]

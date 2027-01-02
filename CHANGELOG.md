@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.4.0 — GenuiWidget (widget-safe target, v2 widget schema)
+
+- **New target + product `GenuiWidget`** — the widget-safe slice of Genui in its own library (`import GenuiWidget`,
+iOS 17+/macOS 14+, SwiftUI + Foundation only, no UIKit/AppKit/WidgetKit/AppIntents): `GenuiWidgetSpec`,
+`GenuiWidgetNode`/`GenuiWidgetBody`, `GenuiWidgetReader`, `GenuiWidgetView`, `GenuiWidgetBackgroundView`,
+`GenuiWidgetTheme`, `GenuiWidgetAction`. `GenuiKit` is unchanged.
+- **Model** — v1 widget subset moved over (`text`, `row`, `col`, `grid`, `card`, `stat`, `badge`, `callout`,
+`keyvalue`, `list`, `divider`, `spacer`) plus limits (`GenuiWidgetLimits`: 40 nodes, depth 4, 200-char strings, 8
+list/key-value items, 30 spark points, 64 KB raw JSON). `GenuiWidgetSpec.parse(_:)` / `.parse(json:)` decode JSON;
+`GenuiWidgetValue` stays `Codable` for App Group snapshots.
+- **Backgrounds** — per-spec `background` as a solid colour, linear gradient (stops with locations + CSS-style
+`angle` or named `direction`) or a host-resolved image (`src`/`id`, overlay, opacity, fit). Colours accept hex,
+`rgb()`/`rgba()`, `hsl()`/`hsla()` or theme tokens (`accent`, `success`, `surface`, `wash`, …). `containerBackground`
+tells the host to paint it with WidgetKit's `.containerBackground(for: .widget)` via `GenuiWidgetBackgroundView`;
+otherwise `GenuiWidgetView` paints it itself.
+- **Per-family views** — `views: { small?, medium?, large? }` with `items`/`gap`/`background` overrides and fallback
+`view` (then v1 `items`); `GenuiWidgetView(spec:family:compact:theme:images:onAction:)` takes the family and defaults
+`compact` for `.small`.
+- **Images** — `image` node resolved by the host's `(String) -> Image?` closure (placeholder when missing), square
+corners/`circle` crop/fit/size, and `avatar` as a circular crop whose placeholder shows the name's initial.
+- **Figures** — `ring` (progress ring with value/total, label, tone, size, thickness, centre text), `bar` (progress
+bar with label, trailing percent, tone, height) and `spark` (Canvas sparkline from 2–30 values); `progress` maps to
+`ring`/`bar` by `variant`.
+- **Actions** — `button` and `toggle`/`switch` nodes hand a `GenuiWidgetAction` (`id`, validated `name`, bounded
+`payload`, `kind`, toggle `value`) to the host's `(GenuiWidgetAction) -> Void` handler; disabled without a handler, a
+valid action name or when marked disabled; minimal pressed/disabled states, no animation. The package only calls the
+handler — AppIntents / App Group queue stay with the host.
+- **Theme** — `GenuiWidgetTheme` (accent/success/warning/danger, surface, wash, border, cornerRadius, fonts) via
+`theme:` or `.genuiWidgetTheme(_:)`; `GenuiWidgetFonts.system` / `.named(_:)`.
+- **Tests** — 26 new (`GenuiWidgetTests`): 17 model/decode tests for every new type, background form, family
+fallback, action/payload validation and reader bounds, plus 9 `ImageRenderer` smokes (macOS/iOS) for v1 subset,
+backgrounds, family views, images/placeholders, figures, buttons/toggles and theme, and sparkline flat-series point
+bounds. Existing `GenuiKitTests` untouched.
+- README updated with GenuiWidget usage and the v1+v2 widget schema.
+
 ## 0.3.0 — wave 4 (interactions, phases 0–2)
 
 - **Core** — `GenuiAction` (press `id`, validated `name`, ordered `payload`, `origin`),
