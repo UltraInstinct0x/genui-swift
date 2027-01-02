@@ -1,0 +1,1765 @@
+{
+  "streak": {
+    "gap": 6,
+    "items": [
+      {
+        "type": "text",
+        "content": "2 Ocak",
+        "size": "caption",
+        "tone": "muted"
+      },
+      {
+        "type": "stat",
+        "label": "Günlük seri",
+        "value": "7",
+        "size": "hero"
+      },
+      {
+        "type": "badge",
+        "label": "Bugün tamam",
+        "tone": "warning",
+        "icon": "flame.fill"
+      }
+    ],
+    "background": {
+      "type": "gradient",
+      "angle": 150,
+      "stops": [
+        {
+          "color": "#6b3be3",
+          "location": 0.13
+        },
+        {
+          "color": "#4c27a6",
+          "location": 0.7
+        },
+        {
+          "color": "#2d217c",
+          "location": 1
+        }
+      ]
+    },
+    "containerBackground": true,
+    "views": {
+      "small": {
+        "gap": 4,
+        "items": [
+          {
+            "type": "row",
+            "justify": "center",
+            "items": [
+              {
+                "type": "ring",
+                "value": 7,
+                "total": 7,
+                "tone": "warning",
+                "size": 70,
+                "thickness": 9,
+                "text": "7"
+              },
+              {
+                "type": "glyph",
+                "name": "flame.fill",
+                "size": 26,
+                "radius": 8,
+                "tone": "warning"
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "justify": "center",
+            "items": [
+              {
+                "type": "badge",
+                "label": "Bugün tamam",
+                "tone": "warning"
+              }
+            ]
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 150,
+              "stops": [
+                {
+                  "color": "#6b3be3",
+                  "location": 0.13
+                },
+                {
+                  "color": "#4c27a6",
+                  "location": 0.7
+                },
+                {
+                  "color": "#2d217c",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.87,
+                0.01
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#a76aff",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.61
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "medium": {
+        "gap": 5,
+        "items": [
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "ring",
+                "value": 7,
+                "total": 7,
+                "label": "gün",
+                "tone": "warning",
+                "size": 94,
+                "thickness": 12,
+                "text": "7"
+              },
+              {
+                "type": "col",
+                "gap": 5,
+                "items": [
+                  {
+                    "type": "row",
+                    "justify": "start",
+                    "items": [
+                      {
+                        "type": "glyph",
+                        "name": "flame.fill",
+                        "size": 38,
+                        "radius": 11,
+                        "tone": "warning"
+                      },
+                      {
+                        "type": "text",
+                        "content": "Günlük seri",
+                        "size": "h1"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "badge",
+                    "label": "Bugün tamam",
+                    "tone": "warning"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 150,
+              "stops": [
+                {
+                  "color": "#6b3be3",
+                  "location": 0.13
+                },
+                {
+                  "color": "#4c27a6",
+                  "location": 0.7
+                },
+                {
+                  "color": "#2d217c",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.87,
+                0.01
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#a76aff",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.61
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "large": {
+        "gap": 8,
+        "items": [
+          {
+            "type": "spacer"
+          },
+          {
+            "type": "row",
+            "justify": "center",
+            "items": [
+              {
+                "type": "ring",
+                "value": 7,
+                "total": 7,
+                "label": "gün",
+                "tone": "warning",
+                "size": 152,
+                "thickness": 17,
+                "text": "7"
+              },
+              {
+                "type": "glyph",
+                "name": "flame.fill",
+                "size": 54,
+                "radius": 16,
+                "tone": "warning"
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "justify": "center",
+            "items": [
+              {
+                "type": "badge",
+                "label": "Bugün tamam",
+                "tone": "warning"
+              }
+            ]
+          },
+          {
+            "type": "spacer"
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 150,
+              "stops": [
+                {
+                  "color": "#6b3be3",
+                  "location": 0.13
+                },
+                {
+                  "color": "#4c27a6",
+                  "location": 0.7
+                },
+                {
+                  "color": "#2d217c",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.87,
+                0.01
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#a76aff",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.61
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "today": {
+    "gap": 6,
+    "items": [
+      {
+        "type": "row",
+        "justify": "between",
+        "items": [
+          {
+            "type": "text",
+            "content": "BUGÜN · PİM",
+            "size": "caption",
+            "tone": "muted"
+          },
+          {
+            "type": "text",
+            "content": "2 Ocak",
+            "size": "caption",
+            "tone": "muted"
+          }
+        ]
+      },
+      {
+        "type": "grid",
+        "cols": 3,
+        "items": [
+          {
+            "type": "stat",
+            "label": "Birleşen PR",
+            "value": "34",
+            "size": "hero"
+          },
+          {
+            "type": "stat",
+            "label": "Açık PR",
+            "value": "3"
+          },
+          {
+            "type": "stat",
+            "label": "Ajan",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "type": "badge",
+        "label": "Sıradaki: Board spike",
+        "tone": "neutral",
+        "icon": "arrow.forward"
+      }
+    ],
+    "background": {
+      "type": "gradient",
+      "angle": 123,
+      "stops": [
+        {
+          "color": "#126dd6",
+          "location": 0
+        },
+        {
+          "color": "#184fc9",
+          "location": 0.68
+        },
+        {
+          "color": "#233998",
+          "location": 1
+        }
+      ]
+    },
+    "containerBackground": true,
+    "views": {
+      "small": {
+        "gap": 7,
+        "items": [
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "stat",
+                "label": "Birleşen PR",
+                "value": "34",
+                "size": "hero"
+              },
+              {
+                "type": "glyph",
+                "name": "checkmark",
+                "size": 32,
+                "radius": 9,
+                "tone": "info"
+              }
+            ]
+          },
+          {
+            "type": "badge",
+            "label": "Sıradaki: Board spike",
+            "tone": "neutral",
+            "icon": "arrow.forward"
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 123,
+              "stops": [
+                {
+                  "color": "#126dd6",
+                  "location": 0
+                },
+                {
+                  "color": "#184fc9",
+                  "location": 0.68
+                },
+                {
+                  "color": "#233998",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0,
+                0.12
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#228cf0",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.71
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "medium": {
+        "gap": 7,
+        "items": [
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "row",
+                "justify": "start",
+                "items": [
+                  {
+                    "type": "stat",
+                    "label": "Birleşen PR",
+                    "value": "34",
+                    "size": "hero"
+                  },
+                  {
+                    "type": "glyph",
+                    "name": "checkmark",
+                    "size": 42,
+                    "radius": 12,
+                    "tone": "info"
+                  }
+                ]
+              },
+              {
+                "type": "card",
+                "items": [
+                  {
+                    "type": "stat",
+                    "label": "Açık",
+                    "value": "3"
+                  },
+                  {
+                    "type": "stat",
+                    "label": "Ajan",
+                    "value": "0"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "badge",
+            "label": "Sıradaki: Board spike",
+            "tone": "neutral",
+            "icon": "arrow.forward"
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 123,
+              "stops": [
+                {
+                  "color": "#126dd6",
+                  "location": 0
+                },
+                {
+                  "color": "#184fc9",
+                  "location": 0.68
+                },
+                {
+                  "color": "#233998",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0,
+                0.12
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#228cf0",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.71
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "large": {
+        "gap": 14,
+        "items": [
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "stat",
+                "label": "Birleşen PR",
+                "value": "34",
+                "size": "hero"
+              },
+              {
+                "type": "glyph",
+                "name": "checkmark",
+                "size": 64,
+                "radius": 19,
+                "tone": "info"
+              }
+            ]
+          },
+          {
+            "type": "card",
+            "items": [
+              {
+                "type": "stat",
+                "label": "Açık",
+                "value": "3"
+              },
+              {
+                "type": "stat",
+                "label": "Ajan",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "type": "badge",
+            "label": "Sıradaki: Board spike",
+            "tone": "neutral",
+            "icon": "arrow.forward"
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 123,
+              "stops": [
+                {
+                  "color": "#126dd6",
+                  "location": 0
+                },
+                {
+                  "color": "#184fc9",
+                  "location": 0.68
+                },
+                {
+                  "color": "#233998",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0,
+                0.12
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#228cf0",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.71
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "quiz": {
+    "gap": 6,
+    "items": [
+      {
+        "type": "text",
+        "content": "YOL SEÇİMİ · 2/4",
+        "size": "caption",
+        "tone": "muted"
+      },
+      {
+        "type": "text",
+        "content": "Hangi yöne gidelim?",
+        "size": "h3"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Board spike",
+          "Genui medya",
+          "Widget alanı"
+        ]
+      },
+      {
+        "type": "badge",
+        "label": "Pi Roam’da yanıtla",
+        "tone": "neutral",
+        "icon": "arrow.up.right"
+      }
+    ],
+    "background": {
+      "type": "gradient",
+      "angle": 146,
+      "stops": [
+        {
+          "color": "#a748e4",
+          "location": 0.05
+        },
+        {
+          "color": "#8d36d9",
+          "location": 0.48
+        },
+        {
+          "color": "#6725aa",
+          "location": 1
+        }
+      ]
+    },
+    "containerBackground": true,
+    "views": {
+      "small": {
+        "gap": 4,
+        "items": [
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "text",
+                "content": "Hangi yöne gidelim?",
+                "size": "h3"
+              },
+              {
+                "type": "glyph",
+                "name": "questionmark.bubble",
+                "size": 24,
+                "radius": 8
+              }
+            ]
+          },
+          {
+            "type": "col",
+            "gap": 3,
+            "items": [
+              {
+                "type": "button",
+                "label": "Board spike",
+                "id": "answer-a",
+                "action": "pim-roadmap-answer",
+                "style": "filled",
+                "tone": "neutral",
+                "disabled": true,
+                "payload": {
+                  "questionId": "pim-next-2027-01-02",
+                  "optionId": "a",
+                  "answer": "Board spike"
+                }
+              },
+              {
+                "type": "button",
+                "label": "Genui medya",
+                "id": "answer-b",
+                "action": "pim-roadmap-answer",
+                "style": "filled",
+                "tone": "neutral",
+                "disabled": true,
+                "payload": {
+                  "questionId": "pim-next-2027-01-02",
+                  "optionId": "b",
+                  "answer": "Genui medya"
+                }
+              },
+              {
+                "type": "button",
+                "label": "Widget alanı",
+                "id": "answer-c",
+                "action": "pim-roadmap-answer",
+                "style": "filled",
+                "tone": "neutral",
+                "disabled": true,
+                "payload": {
+                  "questionId": "pim-next-2027-01-02",
+                  "optionId": "c",
+                  "answer": "Widget alanı"
+                }
+              }
+            ]
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 146,
+              "stops": [
+                {
+                  "color": "#a748e4",
+                  "location": 0.05
+                },
+                {
+                  "color": "#8d36d9",
+                  "location": 0.48
+                },
+                {
+                  "color": "#6725aa",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.98,
+                0
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#ed78df",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.58
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "medium": {
+        "gap": 8,
+        "items": [
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "text",
+                "content": "Hangi yöne gidelim?",
+                "size": "display"
+              },
+              {
+                "type": "glyph",
+                "name": "questionmark.bubble",
+                "size": 42,
+                "radius": 12
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "button",
+                "label": "Board spike",
+                "id": "answer-a",
+                "action": "pim-roadmap-answer",
+                "style": "filled",
+                "tone": "neutral",
+                "disabled": true,
+                "payload": {
+                  "questionId": "pim-next-2027-01-02",
+                  "optionId": "a",
+                  "answer": "Board spike"
+                }
+              },
+              {
+                "type": "button",
+                "label": "Genui medya",
+                "id": "answer-b",
+                "action": "pim-roadmap-answer",
+                "style": "filled",
+                "tone": "neutral",
+                "disabled": true,
+                "payload": {
+                  "questionId": "pim-next-2027-01-02",
+                  "optionId": "b",
+                  "answer": "Genui medya"
+                }
+              },
+              {
+                "type": "button",
+                "label": "Widget alanı",
+                "id": "answer-c",
+                "action": "pim-roadmap-answer",
+                "style": "filled",
+                "tone": "neutral",
+                "disabled": true,
+                "payload": {
+                  "questionId": "pim-next-2027-01-02",
+                  "optionId": "c",
+                  "answer": "Widget alanı"
+                }
+              }
+            ]
+          },
+          {
+            "type": "badge",
+            "label": "Pi Roam’da yanıtla",
+            "tone": "neutral",
+            "icon": "arrow.up.right"
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 146,
+              "stops": [
+                {
+                  "color": "#a748e4",
+                  "location": 0.05
+                },
+                {
+                  "color": "#8d36d9",
+                  "location": 0.48
+                },
+                {
+                  "color": "#6725aa",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.98,
+                0
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#ed78df",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.58
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "large": {
+        "gap": 12,
+        "items": [
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "text",
+                "content": "Hangi yöne gidelim?",
+                "size": "display"
+              },
+              {
+                "type": "glyph",
+                "name": "questionmark.bubble",
+                "size": 62,
+                "radius": 18
+              }
+            ]
+          },
+          {
+            "type": "col",
+            "gap": 8,
+            "items": [
+              {
+                "type": "button",
+                "label": "Board spike",
+                "id": "answer-a",
+                "action": "pim-roadmap-answer",
+                "style": "filled",
+                "tone": "neutral",
+                "disabled": true,
+                "payload": {
+                  "questionId": "pim-next-2027-01-02",
+                  "optionId": "a",
+                  "answer": "Board spike"
+                }
+              },
+              {
+                "type": "button",
+                "label": "Genui medya",
+                "id": "answer-b",
+                "action": "pim-roadmap-answer",
+                "style": "filled",
+                "tone": "neutral",
+                "disabled": true,
+                "payload": {
+                  "questionId": "pim-next-2027-01-02",
+                  "optionId": "b",
+                  "answer": "Genui medya"
+                }
+              },
+              {
+                "type": "button",
+                "label": "Widget alanı",
+                "id": "answer-c",
+                "action": "pim-roadmap-answer",
+                "style": "filled",
+                "tone": "neutral",
+                "disabled": true,
+                "payload": {
+                  "questionId": "pim-next-2027-01-02",
+                  "optionId": "c",
+                  "answer": "Widget alanı"
+                }
+              }
+            ]
+          },
+          {
+            "type": "badge",
+            "label": "Pi Roam’da yanıtla",
+            "tone": "neutral",
+            "icon": "arrow.up.right"
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 146,
+              "stops": [
+                {
+                  "color": "#a748e4",
+                  "location": 0.05
+                },
+                {
+                  "color": "#8d36d9",
+                  "location": 0.48
+                },
+                {
+                  "color": "#6725aa",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.98,
+                0
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#ed78df",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.58
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "timer": {
+    "gap": 6,
+    "items": [
+      {
+        "type": "text",
+        "content": "Günlük review",
+        "size": "h3"
+      },
+      {
+        "type": "text",
+        "content": "12:11",
+        "size": "display",
+        "mono": true
+      },
+      {
+        "type": "badge",
+        "label": "Hedef saat · TSİ",
+        "tone": "neutral",
+        "icon": "timer"
+      }
+    ],
+    "background": {
+      "type": "gradient",
+      "angle": 151,
+      "stops": [
+        {
+          "color": "#be711d",
+          "location": 0
+        },
+        {
+          "color": "#a54e23",
+          "location": 0.68
+        },
+        {
+          "color": "#803520",
+          "location": 1
+        }
+      ]
+    },
+    "containerBackground": true,
+    "views": {
+      "small": {
+        "gap": 5,
+        "items": [
+          {
+            "type": "col",
+            "gap": 2,
+            "items": [
+              {
+                "type": "row",
+                "justify": "start",
+                "items": [
+                  {
+                    "type": "glyph",
+                    "name": "timer",
+                    "size": 24,
+                    "radius": 8,
+                    "tone": "warning"
+                  },
+                  {
+                    "type": "text",
+                    "content": "Günlük review",
+                    "size": "h3"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "content": "12:11",
+                "size": "display",
+                "mono": true
+              }
+            ]
+          },
+          {
+            "type": "badge",
+            "label": "Hedef saat · TSİ",
+            "tone": "neutral",
+            "icon": "clock"
+          },
+          {
+            "type": "bar",
+            "value": 0,
+            "total": 1080000,
+            "showValue": false,
+            "label": "Duraklatılan süre",
+            "tone": "warning",
+            "height": 10
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 151,
+              "stops": [
+                {
+                  "color": "#be711d",
+                  "location": 0
+                },
+                {
+                  "color": "#a54e23",
+                  "location": 0.68
+                },
+                {
+                  "color": "#803520",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.75,
+                0
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#fff5b050",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.69
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "medium": {
+        "gap": 8,
+        "items": [
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "col",
+                "gap": 4,
+                "items": [
+                  {
+                    "type": "row",
+                    "justify": "start",
+                    "items": [
+                      {
+                        "type": "glyph",
+                        "name": "timer",
+                        "size": 34,
+                        "radius": 10,
+                        "tone": "warning"
+                      },
+                      {
+                        "type": "text",
+                        "content": "Günlük review",
+                        "size": "h2"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "content": "12:11",
+                    "size": "display",
+                    "mono": true
+                  }
+                ]
+              },
+              {
+                "type": "col",
+                "gap": 5,
+                "items": [
+                  {
+                    "type": "badge",
+                    "label": "Hedef saat · TSİ",
+                    "tone": "neutral",
+                    "icon": "clock"
+                  },
+                  {
+                    "type": "bar",
+                    "value": 0,
+                    "total": 1080000,
+                    "showValue": false,
+                    "label": "Duraklatılan süre",
+                    "tone": "warning",
+                    "height": 13
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 151,
+              "stops": [
+                {
+                  "color": "#be711d",
+                  "location": 0
+                },
+                {
+                  "color": "#a54e23",
+                  "location": 0.68
+                },
+                {
+                  "color": "#803520",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.75,
+                0
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#fff5b050",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.69
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "large": {
+        "gap": 10,
+        "items": [
+          {
+            "type": "row",
+            "justify": "start",
+            "items": [
+              {
+                "type": "glyph",
+                "name": "timer",
+                "size": 52,
+                "radius": 15,
+                "tone": "warning"
+              },
+              {
+                "type": "text",
+                "content": "Günlük review",
+                "size": "h2"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "content": "12:11",
+            "size": "display",
+            "mono": true
+          },
+          {
+            "type": "badge",
+            "label": "Hedef saat · TSİ",
+            "tone": "neutral",
+            "icon": "clock"
+          },
+          {
+            "type": "bar",
+            "value": 0,
+            "total": 1080000,
+            "showValue": false,
+            "label": "Duraklatılan süre",
+            "tone": "warning",
+            "height": 16
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 151,
+              "stops": [
+                {
+                  "color": "#be711d",
+                  "location": 0
+                },
+                {
+                  "color": "#a54e23",
+                  "location": 0.68
+                },
+                {
+                  "color": "#803520",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.75,
+                0
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#fff5b050",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.69
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "progress": {
+    "gap": 9,
+    "items": [
+      {
+        "type": "row",
+        "justify": "between",
+        "items": [
+          {
+            "type": "text",
+            "content": "PİM · YOL HARİTASI",
+            "size": "caption",
+            "tone": "muted"
+          },
+          {
+            "type": "text",
+            "content": "2 Ocak",
+            "size": "caption",
+            "tone": "muted"
+          }
+        ]
+      },
+      {
+        "type": "stat",
+        "label": "Adım",
+        "value": "17/28",
+        "size": "hero"
+      },
+      {
+        "type": "badge",
+        "label": "17/28 adım tamam",
+        "tone": "success",
+        "icon": "checkmark.circle.fill"
+      },
+      {
+        "type": "divider"
+      },
+      {
+        "type": "keyvalue",
+        "pairs": [
+          {
+            "key": "Render katmanı",
+            "value": "10/17"
+          },
+          {
+            "key": "Composer ve apps",
+            "value": "5/7"
+          },
+          {
+            "key": "Upstream",
+            "value": "2/4"
+          }
+        ]
+      },
+      {
+        "type": "divider"
+      },
+      {
+        "type": "text",
+        "content": "36 birleştirme commit’i",
+        "size": "body"
+      },
+      {
+        "type": "text",
+        "content": "Son commitlere kadar · main",
+        "size": "caption",
+        "tone": "muted"
+      }
+    ],
+    "background": {
+      "type": "gradient",
+      "angle": 151,
+      "stops": [
+        {
+          "color": "#13895a",
+          "location": 0
+        },
+        {
+          "color": "#0d7352",
+          "location": 0.54
+        },
+        {
+          "color": "#095445",
+          "location": 1
+        }
+      ]
+    },
+    "containerBackground": true,
+    "views": {
+      "small": {
+        "gap": 4,
+        "items": [
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "stat",
+                "label": "Adım",
+                "value": "17/28",
+                "size": "hero"
+              },
+              {
+                "type": "glyph",
+                "name": "arrow.up.right",
+                "size": 26,
+                "radius": 8,
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "type": "spark",
+            "values": [
+              0,
+              1,
+              8,
+              8,
+              16,
+              23,
+              24,
+              30,
+              30,
+              30,
+              30,
+              31,
+              36
+            ],
+            "tone": "neutral",
+            "height": 30
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 151,
+              "stops": [
+                {
+                  "color": "#13895a",
+                  "location": 0
+                },
+                {
+                  "color": "#0d7352",
+                  "location": 0.54
+                },
+                {
+                  "color": "#095445",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.91,
+                0
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#28b969",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.61
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "medium": {
+        "gap": 6,
+        "items": [
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "col",
+                "gap": 5,
+                "items": [
+                  {
+                    "type": "row",
+                    "justify": "between",
+                    "items": [
+                      {
+                        "type": "stat",
+                        "label": "Adım",
+                        "value": "17/28",
+                        "size": "hero"
+                      },
+                      {
+                        "type": "glyph",
+                        "name": "arrow.up.right",
+                        "size": 30,
+                        "radius": 9,
+                        "tone": "success"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spark",
+                    "values": [
+                      0,
+                      1,
+                      8,
+                      8,
+                      16,
+                      23,
+                      24,
+                      30,
+                      30,
+                      30,
+                      30,
+                      31,
+                      36
+                    ],
+                    "tone": "neutral",
+                    "height": 26
+                  }
+                ]
+              },
+              {
+                "type": "col",
+                "gap": 5,
+                "items": [
+                  {
+                    "type": "bar",
+                    "value": 10,
+                    "total": 17,
+                    "label": "Render",
+                    "tone": "success",
+                    "showValue": true,
+                    "height": 8
+                  },
+                  {
+                    "type": "bar",
+                    "value": 5,
+                    "total": 7,
+                    "label": "Composer",
+                    "tone": "info",
+                    "showValue": true,
+                    "height": 8
+                  },
+                  {
+                    "type": "bar",
+                    "value": 2,
+                    "total": 4,
+                    "label": "Upstream",
+                    "tone": "warning",
+                    "showValue": true,
+                    "height": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 151,
+              "stops": [
+                {
+                  "color": "#13895a",
+                  "location": 0
+                },
+                {
+                  "color": "#0d7352",
+                  "location": 0.54
+                },
+                {
+                  "color": "#095445",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.91,
+                0
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#28b969",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.61
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "large": {
+        "gap": 13,
+        "items": [
+          {
+            "type": "row",
+            "justify": "between",
+            "items": [
+              {
+                "type": "stat",
+                "label": "Adım",
+                "value": "17/28",
+                "size": "hero"
+              },
+              {
+                "type": "glyph",
+                "name": "arrow.up.right",
+                "size": 62,
+                "radius": 18,
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "type": "col",
+            "gap": 10,
+            "items": [
+              {
+                "type": "bar",
+                "value": 10,
+                "total": 17,
+                "label": "Render",
+                "tone": "success",
+                "showValue": true,
+                "height": 12
+              },
+              {
+                "type": "bar",
+                "value": 5,
+                "total": 7,
+                "label": "Composer",
+                "tone": "info",
+                "showValue": true,
+                "height": 12
+              },
+              {
+                "type": "bar",
+                "value": 2,
+                "total": 4,
+                "label": "Upstream",
+                "tone": "warning",
+                "showValue": true,
+                "height": 12
+              }
+            ]
+          },
+          {
+            "type": "spark",
+            "values": [
+              0,
+              1,
+              8,
+              8,
+              16,
+              23,
+              24,
+              30,
+              30,
+              30,
+              30,
+              31,
+              36
+            ],
+            "tone": "neutral",
+            "height": 56,
+            "label": "36 birleştirme commit’i"
+          }
+        ],
+        "background": {
+          "type": "layers",
+          "layers": [
+            {
+              "type": "gradient",
+              "angle": 151,
+              "stops": [
+                {
+                  "color": "#13895a",
+                  "location": 0
+                },
+                {
+                  "color": "#0d7352",
+                  "location": 0.54
+                },
+                {
+                  "color": "#095445",
+                  "location": 1
+                }
+              ]
+            },
+            {
+              "type": "radial",
+              "center": [
+                0.91,
+                0
+              ],
+              "radius": 1.05,
+              "stops": [
+                {
+                  "color": "#28b969",
+                  "location": 0
+                },
+                {
+                  "color": "clear",
+                  "location": 0.61
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

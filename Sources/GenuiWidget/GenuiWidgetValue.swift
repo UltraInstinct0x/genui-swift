@@ -243,10 +243,36 @@ public struct GenuiWidgetGradient: Equatable, Sendable {
     }
 }
 
-/// A widget's background: a solid colour, a linear gradient or a host-resolved image with an optional overlay.
-public enum GenuiWidgetBackground: Equatable, Sendable {
+/// A radial spotlight gradient: `centerX`/`centerY` are normalised to the widget's bounds (slightly outside is
+/// allowed, e.g. `-0.08` or `1.02`), `radius` is a multiple of the longest side (default 1.05), and stops run 0 to 1
+/// along the radius.
+public struct GenuiWidgetRadialGradient: Equatable, Sendable {
+    public var centerX: Double
+    public var centerY: Double
+    public var radius: Double
+    public var stops: [GenuiWidgetGradient.Stop]
+
+    public init(
+        centerX: Double = 0.5,
+        centerY: Double = 0.5,
+        radius: Double = 1.05,
+        stops: [GenuiWidgetGradient.Stop]
+    ) {
+        self.centerX = centerX
+        self.centerY = centerY
+        self.radius = radius
+        self.stops = stops
+    }
+}
+
+/// A widget's background: a solid colour, a linear gradient, a radial glow, layered backgrounds (first is the
+/// bottom layer, last the top), or a host-resolved image with an optional overlay.
+public indirect enum GenuiWidgetBackground: Equatable, Sendable {
     case solid(GenuiWidgetPaint)
     case gradient(GenuiWidgetGradient)
+    case radial(GenuiWidgetRadialGradient)
+    /// Backgrounds painted in order: index 0 is the bottom layer, the last one is painted on top.
+    case layers([GenuiWidgetBackground])
     case image(id: String, overlay: GenuiWidgetPaint?, overlayOpacity: Double?, contentMode: GenuiWidgetFit)
 }
 

@@ -18,7 +18,8 @@ let package = Package(
         ),
         .testTarget(
             name: "GenuiWidgetTests",
-            dependencies: ["GenuiWidget"]
+            dependencies: ["GenuiWidget"],
+            resources: [.copy("Fixtures")]
         ),
     ],
     swiftLanguageModes: [.v6]
