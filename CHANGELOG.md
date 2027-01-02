@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.5.0 — GenuiWidget visual fidelity (widget-scale typography, figures, badges)
+
+- **Widget typography scale** — text sizes now match Home Screen widget reading rather than body copy: `display` 36
+  bold, `h1` 28 heavy, `h2` 23 semibold, `h3` 19 semibold, `body` 16, `muted` 14, `caption` 12 (tracking tuned for
+  display/h1; big numbers monospaced-digit); `GenuiWidgetTextStyle` point sizes updated to match (largeTitle 40,
+  title 36, title2 28, title3 23, headline 19, body 16, footnote 14, caption 12, caption2 11.5). `.small`/compact
+  steps the big sizes down ~10% and tightens gaps.
+- **Stats** — hero values 40pt heavy (36 compact, tight tracking, monospaced digit), regular values 29pt semibold (26
+  compact), labels small-caps `caption2` semibold secondary, deltas 13pt semibold, stat sparklines 18–24pt; non-greedy
+  stat width so `row justify:between` columns sit at the opposite edge.
+- **Badges** — filled capsules with tone colour at 0.32 opacity, a hairline tone stroke, 12pt semibold text, inline
+  icon, 10/4 padding; accent/info/success/neutral text in primary ink for contrast on tone-coloured backgrounds,
+  warning/danger in their tone.
+- **Bars** — height clamped to 10–18pt (default 11), 0.16 translucent track with hairline, tone fill with a light top
+  gloss, caption label + semibold monospaced-digit value row.
+- **Rings** — default 72/8 (size/thickness respected up to 180/20), 0.16 translucent track, tone fill with round cap,
+  centre text scaled with the ring (`size × 0.34`, heavy, monospaced digit), caption label below.
+- **Sparks** — visible height 44–56pt (32–48 compact; requested height clamped), tone stroke 2.2–2.8 with a light core
+  and a vertical gradient area fill; sorted flat-series centring kept.
+- **Cards/callouts/lists/key-value** — 10–12pt card/callout padding, 16pt semibold card titles, 14pt body/key-value
+  rows with semibold values, 14pt lists, thicker divider hairline.
+- **Padding/family** — `GenuiWidgetView` gains `contentPadding` (default `0`: WidgetKit's 16pt content margins are the
+  outer padding; hosts using `.contentMarginsDisabled()` can pass 16). `GenuiWidgetFonts` gains `font(size:weight:)`
+  so hosts keep their custom face at hero and ring-centre sizes; `.named(_:)` and `.system` implement it.
+- **Tests** — `GenuiWidgetV2PreviewTests` renders the chief-widgets v2 manifests (Bugün, İlerleme, Yol seçimi, Seri,
+  Sayaç) at real small/medium/large sizes with a mock Pim header and 16pt margins for visual checks; bar-height clamp
+  and typography scale tests added. Mac `swift test`: 134 GenuiKit + 31 GenuiWidget tests pass.
+
 ## 0.4.0 — GenuiWidget (widget-safe target, v2 widget schema)
 
 - **New target + product `GenuiWidget`** — the widget-safe slice of Genui in its own library (`import GenuiWidget`,

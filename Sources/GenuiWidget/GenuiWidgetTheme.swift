@@ -8,24 +8,24 @@ public typealias GenuiWidgetImageProvider = (String) -> Image?
 
 // MARK: - Fonts
 
-/// The type sizes a widget draws its words in. A host passes its own face through `GenuiWidgetFonts`; the sizes stay
-/// the system's text styles so type follows how large the person reads.
+/// The type sizes a widget draws its words in, scaled for Home Screen widgets rather than body copy: display 36, h1
+/// 28, h2 23, h3 19, body 16, muted 14, caption 12. A host passes its own face through `GenuiWidgetFonts`.
 public enum GenuiWidgetTextStyle: Sendable, CaseIterable {
     case largeTitle, title, title2, title3, headline, body, callout, subheadline, footnote, caption, caption2
 
     public var pointSize: CGFloat {
         switch self {
-        case .largeTitle: 34
-        case .title: 28
-        case .title2: 22
-        case .title3: 20
-        case .headline: 17
-        case .body: 17
+        case .largeTitle: 40
+        case .title: 36
+        case .title2: 28
+        case .title3: 23
+        case .headline: 19
+        case .body: 16
         case .callout: 16
-        case .subheadline: 15
-        case .footnote: 13
+        case .subheadline: 16
+        case .footnote: 14
         case .caption: 12
-        case .caption2: 11
+        case .caption2: 11.5
         }
     }
 
@@ -49,23 +49,37 @@ public enum GenuiWidgetTextStyle: Sendable, CaseIterable {
 /// The face a widget is set in: the system's unless the host hands its own.
 public struct GenuiWidgetFonts: @unchecked Sendable {
     private let resolve: (GenuiWidgetTextStyle) -> Font
+    private let resolveSized: (CGFloat, Font.Weight) -> Font
 
-    public init(_ resolve: @escaping (GenuiWidgetTextStyle) -> Font) {
+    /// - Parameters:
+    ///   - resolve: The face for a named widget style.
+    ///   - sized: The face at an explicit point size (hero numbers, ring centres). Defaults to the system face at
+    ///     that size when a host only supplies `resolve`.
+    public init(
+        _ resolve: @escaping (GenuiWidgetTextStyle) -> Font,
+        sized: ((CGFloat, Font.Weight) -> Font)? = nil
+    ) {
         self.resolve = resolve
+        self.resolveSized = sized ?? { size, weight in .system(size: size, weight: weight) }
     }
 
     public func font(_ style: GenuiWidgetTextStyle) -> Font { resolve(style) }
 
-    /// The system's own face, at the system's text styles.
-    public static let system = GenuiWidgetFonts { style in
-        .system(style.textStyle)
-    }
+    /// The face at an explicit point size, for widget-scaled hero numbers and ring centres.
+    public func font(size: CGFloat, weight: Font.Weight = .regular) -> Font { resolveSized(size, weight) }
 
-    /// A named face (the host's, when it has one), at the same sizes and scaling as the system's.
+    /// The system's own face, at the widget's sizes.
+    public static let system = GenuiWidgetFonts(
+        { style in .system(style.textStyle) },
+        sized: { size, weight in .system(size: size, weight: weight) }
+    )
+
+    /// A named face (the host's, when it has one), at the widget's sizes and scaling.
     public static func named(_ name: String) -> GenuiWidgetFonts {
-        GenuiWidgetFonts { style in
-            .custom(name, size: style.pointSize, relativeTo: style.textStyle)
-        }
+        GenuiWidgetFonts(
+            { style in .custom(name, size: style.pointSize, relativeTo: style.textStyle) },
+            sized: { size, weight in .custom(name, size: size, relativeTo: .body).weight(weight) }
+        )
     }
 }
 

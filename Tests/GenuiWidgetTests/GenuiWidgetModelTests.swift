@@ -283,6 +283,22 @@ final class GenuiWidgetModelTests: XCTestCase {
         XCTAssertEqual(fractionalTotal, 100)
     }
 
+    func testBarHeightsClampToWidgetScale() {
+        let parsed = spec("""
+        {"items": [
+          {"type": "bar", "value": 1, "height": 6},
+          {"type": "bar", "value": 1, "height": 30},
+          {"type": "bar", "value": 1}
+        ]}
+        """)
+        guard case .bar(_, _, _, _, let thin, _) = parsed.items[0].body else { return XCTFail("Expected thin bar") }
+        guard case .bar(_, _, _, _, let thick, _) = parsed.items[1].body else { return XCTFail("Expected thick bar") }
+        guard case .bar(_, _, _, _, let defaulted, _) = parsed.items[2].body else { return XCTFail("Expected default bar") }
+        XCTAssertEqual(thin, 10)
+        XCTAssertEqual(thick, 18)
+        XCTAssertNil(defaulted)
+    }
+
     func testSparkNode() {
         let parsed = spec("""
         {"items": [
